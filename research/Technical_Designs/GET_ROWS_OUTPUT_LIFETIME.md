@@ -15,7 +15,7 @@ prevents the observed GET_ROWS destination/slot-map address alias.
 
 ## Evidence
 
-The isolated candidate produced a for:
+The isolated candidate produced `a` for:
 
 - exact C0 full residency and exact C1 at 5,500 MiB;
 - two repeated exact C1 runs at 5,500 MiB;
@@ -35,3 +35,17 @@ a full C++ build from the production source tree remain required before use.
 
 The patch SHA-256 is recorded with the isolated artifact:
 3ae02a1cf0243493fc260d73b6309d78af37f2daa36f16b761788fa67a93a31c.
+
+## Integration boundary
+
+The running service is started by `elia-web.service` with:
+
+    /usr/bin/python3 /srv/elia_ai/app/web_service.py
+
+The tracked app tree contains Python application and research code, but no
+llama.cpp C++ source, native llama library, or build definition for the
+isolated `llama-graph.cpp` candidate. Therefore this commit documents the
+candidate and its evidence; it does not change the binary used by the live
+service. Any future integration must first identify and claim the authoritative
+llama.cpp source and build pipeline, apply the patch there, build a replacement
+runtime, and run the broader workload gate before a deployment decision.
