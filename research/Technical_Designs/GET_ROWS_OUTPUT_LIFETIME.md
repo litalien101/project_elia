@@ -349,3 +349,14 @@ route-ID restoration candidate passes selected raw `llama-completion` runs but
 fails through the `llama-server` request path even with full residency. The
 server graph/batching path remains a separate unresolved integration target;
 no production service or app source was changed.
+
+### Server batch-1 control (2026-10-18)
+
+A loopback full-cache server was started with logical and physical batch size
+1 to test whether the route failure could be avoided by serializing batches.
+Before becoming ready, the server reported
+`common.cpp:2249: get_sub_batch: failed to add token 0 at index 1 (error -1, n = 2)`;
+no request result was obtained and the process was stopped. This is a server
+sub-batching limitation in the current isolated build, not a production
+service change. Batch-1 server mode is therefore not a usable workaround for
+the unresolved server route-ID failure.
