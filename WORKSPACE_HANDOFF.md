@@ -782,3 +782,13 @@ equivalence token. Repeat this arm across representative batches and quantify
 the retained output cost before proposing a reviewable source patch. Do not
 restart elia-web.service or publish the local documentation commits until that
 gate is satisfied.
+
+## Repeat and batch-4 check (2026-10-18 04:49 UTC)
+
+Two exact C1 repeats of the isolated GET_ROWS-output arm both emitted a with
+666 hits, 1,254 misses, and zero evictions. A batch-4 C0/C1 comparison also
+emitted a on both sides. Batch-4 C1 retained the 5,523 MiB host context and
+2.4768 MiB compute buffer, but its log included a common_fit_params warning
+before continuing. Treat this as bounded evidence only. The next gate is to
+review that memory warning and repeat with representative workloads before
+preparing or publishing a production patch.
