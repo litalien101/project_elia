@@ -131,3 +131,27 @@ terminated after the repeated assertion and is retained as
 `representative5-two-bullets-C4000-B4-verbose-20261018.log`. This is diagnostic
 evidence only; the isolated candidate source and production runtime remain
 unchanged.
+
+### Route-ID corruption diagnostic (2026-10-18)
+
+Temporary logging in the isolated `ggml` CPU `GET_ROWS` implementation
+identified the exact failing lookup during the representative batch-4 run:
+
+- destination: `ffn_moe_slots-0`;
+- source map: `CPU#moe_cache.slot_map-0#0`;
+- ID source: `ffn_moe_topk-0 (cont) (reshaped)`;
+- observed invalid IDs: `1149` and `1151`;
+- valid source row count: `ne01 = 128`.
+
+The values are cache-slot numbers, not valid expert IDs. This proves that the
+layer-0 routing-ID buffer is being overwritten or aliased with cache-slot data
+under batch-4 paged execution. The diagnostic source was restored afterward;
+the clean candidate hashes remain the recorded `llama-graph.cpp` candidate hash
+and the original `ops.cpp` hash.
+
+A follow-up isolated arm marked the selected-ID tensor itself as a graph output.
+It avoided the immediate assertion but failed to produce a response within the
+bounded run, so it is rejected as an operational fix. The captured run is
+`representative7-two-bullets-C4000-B4-route-id-output-20261018.log`. The next
+fix must separate the routing-ID lifetime from cache-slot materialization
+without retaining every layers ID tensor for the whole graph.
