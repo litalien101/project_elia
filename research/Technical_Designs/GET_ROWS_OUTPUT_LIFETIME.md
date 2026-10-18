@@ -250,12 +250,12 @@ route-ID restoration candidate and context 1024 produced a split result:
   in 5,478.02 ms total at about 3.1 tokens/s prompt and 3.2 tokens/s
   generation;
 - batch 4, four generated tokens: reproduced an expert-index failure in
-   (, ) while reading
-  ; the bounded process was stopped after the
+  `ggml-cpu.c` (`id=97`, `n_expert=77`) while reading
+  `ffn_moe_slots-1 (reshaped)`; the bounded process was stopped after the
   diagnostic and produced no completion.
 
 This establishes that 128 MiB is usable for a narrow batch-1 case but is below
- the safe operating floor for this batch-4 workload. The artifact logs are
-
-and .
+the safe operating floor for this batch-4 workload. The artifact logs are
+`representative-stress-two-bullets-C128-B1-N1024-restore-fresh-20261018.log`
+and `representative-stress-two-bullets-C128-B4-N1024-restore-fresh-20261018.log`.
 No production source or service was changed.
