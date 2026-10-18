@@ -54,12 +54,17 @@ prefilling it again.
 
 A session is created from a configured profile and is not shared between users
 or requests. `ask()` appends a user turn only after the request succeeds, so a
-failed request can be retried without changing the prefix. `reset()` is
-explicit: it retains the system message and discards prior turns. The session
-rejects oversized messages, histories, and turn counts instead of silently
-truncating context. Changing any earlier message bytes, model, template, or
-sampling settings can invalidate the server cache; the client therefore keeps
-message order and JSON serialization stable.
+failed request can be retried without changing the prefix. `run_inference_request()`
+accepts the planner's `ModelInferenceRequest.v1`, verifies that its system prompt
+and cache strategy match the session, adds its context envelope as one stable
+user message, and sends only the question to the endpoint. Reusing the same
+context returns `context_primed: false`; changing it requires `reset()` so
+repository scopes cannot be mixed in one cached session. `reset()` retains the
+base system message and discards prior turns and context. The session rejects
+oversized messages, histories, and turn counts instead of silently truncating
+context. Changing any earlier message bytes, model, template, or sampling
+settings can invalidate the server cache; the client therefore keeps message
+order and JSON serialization stable.
 
 This client contract assumes a separately supervised, long-lived local
 llama-server process. It does not start, stop, or restart a server from a user

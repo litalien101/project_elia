@@ -962,3 +962,27 @@ This remains a mapping, selection, and planning foundation. It does not parse
 every language, build a dependency graph, apply patches, run commands, or claim
 semantic understanding of an entire repository. The next step is supervised
 ModelSession integration and broader quality/latency measurement.
+
+## Supervised planner-to-session bridge (2026-10-18 12:13 UTC)
+
+Remote source commit `4f4ce7d` remains the clean selector baseline. The working
+slice now adds an explicit bridge in `elia/workbench.py` for the planner's
+`ModelInferenceRequest.v1`:
+
+- `ModelSession.run_inference_request()` validates the request schema, authority,
+  cache strategy, response limit, and exact system prompt before any endpoint call.
+- `prime_context()` pins one bounded context envelope as a user message. It does
+  not call the model, so the first question and later questions reuse the same
+  stable prefix through the existing loopback `cache_prompt=true` path.
+- Reusing the same context reports `context_primed: false`; a changed context is
+  refused until the owner calls `reset()`. A failed question does not append a
+  user or assistant turn, so retrying preserves the prefix.
+- `ModelInferenceResult.v1` returns only the bounded answer and priming flag; it
+  does not expose credentials or prompt diagnostics. No command, file executor,
+  server lifecycle, or production service integration was added.
+
+An isolated loopback HTTP stub verified the first and second message shapes,
+cache flag, context reuse, changed-context refusal, reset behavior, and exactly
+two endpoint calls before the refusal. Python compilation and `git diff --check`
+passed. Production `elia-web.service` was not changed, restarted, or connected
+to this bridge.

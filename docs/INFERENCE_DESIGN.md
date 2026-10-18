@@ -76,11 +76,13 @@ anything to a model.
 
 `repo-bundle` reads only the explicitly named UTF-8 files and refuses to
 truncate a file or exceed its total character budget. `infer-plan` prepares a
-route; it does not call a model or change files. A future supervised executor
-can pass `model_request.context_prompt` once to a persistent `ModelSession`,
-then send `model_request.question_prompt` for each question. This keeps the
-entire-repository index fast while making source reads deliberate and
-traceable.
+route; it does not call a model or change files. A supervised caller can create
+one owner-scoped `ModelSession` with the request's `system_prompt` and
+`max_tokens`, then pass the complete `model_request` to
+`run_inference_request()`. The method validates `ModelInferenceRequest.v1`, pins
+`context_prompt` once, and sends `question_prompt` for each question. A changed
+context is refused until `reset()`. This keeps the entire-repository index fast
+while making source reads deliberate, bounded, and traceable.
 
 ## Current boundary
 

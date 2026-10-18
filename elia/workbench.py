@@ -44,6 +44,8 @@ def bounded(value, label, limit, required=False):
 MAX_MESSAGE_CHARS = 12000
 MAX_SESSION_CHARS = 200000
 MAX_SESSION_MESSAGES = 64
+MODEL_REQUEST_SCHEMA = "ModelInferenceRequest.v1"
+MODEL_REQUEST_CACHE_STRATEGY = "prime_context_once_then_reuse_with_owner_scoped_ModelSession"
 
 
 class Workbench:
@@ -189,8 +191,8 @@ class Workbench:
             {"role": "user", "content": bounded(prompt, "Prompt", MAX_MESSAGE_CHARS, True)},
         ])
 
-    def session(self, profile_name, system):
-        return ModelSession(self.profile(profile_name), system)
+    def session(self, profile_name, system, max_tokens=1800):
+        return ModelSession(self.profile(profile_name), system, max_tokens=max_tokens)
 
     def plan(self, item_id, planner_name, reviewer_name):
         item = self.get(item_id)
@@ -257,26 +259,87 @@ class ModelSession:
         self._max_tokens = max_tokens
         self._system = bounded(system, "System prompt", MAX_MESSAGE_CHARS, True)
         self._messages = [{"role": "system", "content": self._system}]
+        self._context_prompt = None
 
     @property
     def messages(self):
         """Return an immutable view suitable for diagnostics without secrets."""
         return tuple(dict(message) for message in self._messages)
 
-    def ask(self, prompt):
+    def ask(self, prompt, max_tokens=None):
         prompt = bounded(prompt, "Prompt", MAX_MESSAGE_CHARS, True)
+        if max_tokens is None:
+            max_tokens = self._max_tokens
+        if (not isinstance(max_tokens, int) or isinstance(max_tokens, bool) or
+                not 1 <= max_tokens <= self._max_tokens):
+            raise WorkbenchError("Model response limit must be between 1 and the session limit.")
         if len(self._messages) + 2 > MAX_SESSION_MESSAGES:
             raise WorkbenchError("Model session reached its turn limit; reset the session explicitly.")
         user_message = {"role": "user", "content": prompt}
         candidate = self._messages + [user_message]
         Workbench._validate_messages(candidate)
-        answer = Workbench.call_messages(self._profile, candidate, self._max_tokens)
+        answer = Workbench.call_messages(self._profile, candidate, max_tokens)
         self._messages.extend((user_message, {"role": "assistant", "content": answer}))
         return answer
+
+    def prime_context(self, context_prompt):
+        """Pin one planner context envelope into this session without a model call.
+
+        The context becomes part of the stable prefix for the first question and
+        every later question. A different envelope requires an explicit reset so
+        a caller cannot silently mix repository scopes in one cached session.
+        """
+        context_prompt = bounded(context_prompt, "Context prompt", MAX_MESSAGE_CHARS, True)
+        if self._context_prompt is not None:
+            if context_prompt != self._context_prompt:
+                raise WorkbenchError("Model session context changed; reset the session explicitly.")
+            return False
+        if len(self._messages) + 1 > MAX_SESSION_MESSAGES:
+            raise WorkbenchError("Model session reached its message limit; reset the session explicitly.")
+        context_message = {"role": "user", "content": context_prompt}
+        candidate = self._messages + [context_message]
+        Workbench._validate_messages(candidate)
+        self._messages.append(context_message)
+        self._context_prompt = context_prompt
+        return True
+
+    def run_inference_request(self, request):
+        """Execute one planner request through this explicitly owned session.
+
+        Context is added locally once; only the question causes an endpoint call.
+        The returned envelope contains no prompt or credential data.
+        """
+        if not isinstance(request, dict):
+            raise WorkbenchError("Model inference request must be an object.")
+        required = {"schema", "authority", "max_tokens", "cache_strategy",
+                    "system_prompt", "context_prompt", "question_prompt"}
+        if set(request) != required or request.get("schema") != MODEL_REQUEST_SCHEMA:
+            raise WorkbenchError("Model inference request has an unsupported schema.")
+        if not isinstance(request["authority"], str) or not request["authority"].strip():
+            raise WorkbenchError("Model inference request authority is invalid.")
+        max_tokens = request["max_tokens"]
+        if (not isinstance(max_tokens, int) or isinstance(max_tokens, bool) or
+                not 1 <= max_tokens <= self._max_tokens):
+            raise WorkbenchError("Model inference request response limit exceeds the session limit.")
+        if request["cache_strategy"] != MODEL_REQUEST_CACHE_STRATEGY:
+            raise WorkbenchError("Model inference request cache strategy is unsupported.")
+        system_prompt = bounded(request["system_prompt"], "System prompt", MAX_MESSAGE_CHARS, True)
+        if system_prompt != self._system:
+            raise WorkbenchError("Model inference request system prompt differs from this session.")
+        context_prompt = bounded(request["context_prompt"], "Context prompt", MAX_MESSAGE_CHARS, True)
+        question_prompt = bounded(request["question_prompt"], "Question prompt", MAX_MESSAGE_CHARS, True)
+        primed = self.prime_context(context_prompt)
+        answer = self.ask(question_prompt, max_tokens=max_tokens)
+        return {
+            "schema": "ModelInferenceResult.v1",
+            "answer": answer,
+            "context_primed": primed,
+        }
 
     def reset(self):
         """Start a new conversation while retaining the same stable system prompt."""
         self._messages = [{"role": "system", "content": self._system}]
+        self._context_prompt = None
 
 def render(item):
     result = dict(item)
