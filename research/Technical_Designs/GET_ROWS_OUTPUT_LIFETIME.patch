@@ -1,0 +1,20 @@
+--- src/llama-graph.cpp.baseline
++++ src/llama-graph.cpp.candidate
+@@ -2544,7 +2544,16 @@
+ 
+     // the slot map is a host weight, so the scheduler starts a new split here and copies it with the copy callback
+     // the callback reads the selected experts, uploads the missing ones and updates the slot map
+-    ggml_tensor * slots = ggml_get_rows(ctx0, slot_map, ids); // [1, n_expert_used*n_tokens]
++    ggml_tensor * lookup = ggml_get_rows(ctx0, slot_map, ids); // [1, n_expert_used*n_tokens]
++    if (!ggml_backend_supports_op(moe_cache->backend(il), lookup)) {
++        return nullptr;
++    }
++    ggml_backend_sched_set_tensor_backend(sched, lookup, moe_cache->backend(il));
++
++    // Keep only the GET_ROWS result alive so its allocator region cannot alias the mutable slot map.
++    // This is an isolated correctness diagnostic for the confirmed GET_ROWS alias.
++    ggml_set_output(lookup);
++    ggml_tensor * slots = lookup;
+     if (!ggml_backend_supports_op(moe_cache->backend(il), slots)) {
+         return nullptr;
+     }
