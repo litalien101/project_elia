@@ -166,3 +166,43 @@ under batch 4 and did not complete within the bounded run. This rejects force
 copy alone as the fix. The isolated source was restored to the clean candidate
 hash after the run; the captured log is
 `representative8-two-bullets-C4000-B4-force-copy-id-20261018.log`.
+
+
+### Route-ID restoration candidate (2026-10-18)
+
+A narrower fix now passes the previously failing workload. The cache callback
+already captures the authoritative selected expert IDs in its private `ids`
+vector. After updating and synchronizing the slot map, the candidate writes
+that captured vector back into the `GET_ROWS` input tensor before the lookup
+executes. This restores the routing IDs without marking every layer's tensor
+as a graph output.
+
+The exact isolated diff is retained at
+`/srv/elia_ai/data/.elia-weight-residency-20261017/route-id-restore-after-cache.patch`
+with SHA-256
+`ad93da2e4fa5d72847281e9fe8e1b72679a54dffc468a1b7ee0cb7b85d9c44b2`. The
+modified `llama-moe-cache.cpp` hash is
+`a29e7dafaa269f8cc985b5ec4adb18bdd2c36e4ad3608ec24cacbb999e144c01`; the
+pre-change baseline is preserved beside it with hash
+`0afc6fdaf5e9996a6f5694626f4df31b9b0da20ebfd9bee2c3635af9e8fa55dd`.
+
+The pinned isolated binary produced these results with the Qwen3-30B-A3B
+quantized model, deterministic sampling, two CPU threads, and a 4,000 MiB
+MoE cache:
+
+- Representative two-bullets prompt, batch 4: exit code 0 in 12,501.72 ms.
+- Repeat of the same batch-4 prompt: exit code 0 in 8,581.54 ms.
+- Verbose repeat: exit code 0 in 8,618.59 ms; no `GGML_ASSERT`; 7,651 cache
+  hits, 4,292 misses, and 1,838 evictions.
+- Sparse-memory prompt, batch 1: exit code 0 in 13,911.92 ms.
+- Route-count prompt, batch 4: exit code 0 in 12,308.84 ms.
+- Two-bullets prompt, batch 1: exit code 0 in 9,318.73 ms.
+- Matching full-residency control, batch 4: exit code 0 in 6,844.12 ms.
+
+This is the first isolated candidate to pass the broader batch-4 gate after the
+route-ID corruption was identified. It remains a reviewable experimental patch:
+broader stress coverage, allocator/backend review, and a full build/integration
+review are still required before any deployment or publication. The live ELIA
+service and production app source were not changed. Logs are retained in the
+owner-authorized isolated artifact under the `representative9` through
+`representative15` names.
