@@ -60,3 +60,25 @@ llama-server process. It does not start, stop, or restart a server from a user
 request, and it does not change `elia-web.service`. Server lifecycle, model
 loading, memory limits, health checks, and recovery belong to the isolated
 runtime deployment that will be measured before any production integration.
+
+## Isolated resident-server launcher
+
+The research tree includes `bin/elia-local-model-server`, an owner-supervised
+foreground launcher for the 30B target. It requires explicit absolute paths to
+the `llama-server` executable and GGUF file, binds only to a loopback IP, and
+validates context, thread, batch, parallel-slot, cache, and startup limits. It
+waits for `/health`, prints a `READY` line, and forwards shutdown so the model
+process exits cleanly. The server is never daemonized or started by a request.
+
+Example on the isolated host:
+
+```sh
+./bin/elia-local-model-server \\
+  --server /srv/elia_ai/data/.elia-weight-residency-20261017/llama-build-cpu-paged-static/bin/llama-server \\
+  --model /srv/elia_ai/data/.elia-weight-residency-20261017/Qwen3-30B-A3B-Q2_K.gguf \\
+  --context 2048 --threads 2 --batch 1 --ubatch 1 --parallel 1 \\
+  --moe-cache-mib 0 --port 19997
+```
+
+This command is for isolated measurement only. It does not alter
+`elia-web.service`; a separate supervisor or terminal owns its lifecycle.
