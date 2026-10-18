@@ -20,6 +20,8 @@ the project repository.
 | NR-010 forced-copy lifetime | forced-copy-lifetime-build-20261017.log; forced-copy-lifetime-5500-1.log; forced-copy-lifetime-restore-build-20261017.log | Forced-copy destination protection build passed; first 5500 MiB run entered prolonged core-dump path and was terminated; no semantic result | N/A | Negative result; source and binary restored |
 | NR-009 cache-bank probe | elia_cache_bank_probe.log; mul-mat-id-q2k.log | Q2_K [256,16,8], fixed slot permutation; max_abs 0; RMS 0; 0 exact mismatches; Q2_K harness 3/3 | N/A | Negative result; isolated artifact only; production unchanged |
 | ELIA-EXP-005 route-ID handoff | runtime-trace-ids-5500.log and .out | Layer 1 callback experts [68,9,55,114,0,90,48,6] → slots [13,10,12,15,8,14,11,9]; CPU ids [13,10,12,15,13,14,11,11]; sampled source/bank checksums match | N/A | Confirmed route-ID handoff mismatch; isolated diagnostic; source restored |
+| ELIA-EXP-006 GET_ROWS output lifetime | get-rows-output-only-C0-20261018.log; get-rows-output-only-C1-5500-20261018.log | C0 a; C1 a; 666 hits; 1,254 misses; 0 evictions; 5,523 MiB host context; prompt eval 1,738.58 ms | N/A | Positive isolated equivalence arm; production unchanged |
+| NR-014 downstream route-ID copy | cont-slot-copy-C0-20261018.log; cont-slot-copy-C1-5500-20261018.log; cont-slot-copy-trace-C1-5500-20261018.log | C0 a; C1 Paris; final consumed ID remained duplicated | N/A | Negative result; isolated source restored before the succeeding output-lifetime arm |
 | Qwen1.5 pager | artifact root benchmark stdout; see BR-002-pager-locality.md | Capacity 8 grouped: 90% hit rate; 192 evictions; 674,758,656 resident bytes; 1,349,517,312 bytes read | N/A | Observed storage-only mechanism |
 
 ## Provenance
