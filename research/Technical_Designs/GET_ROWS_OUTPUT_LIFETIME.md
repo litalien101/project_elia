@@ -276,3 +276,27 @@ bullets. This is a plumbing pass but a response-quality failure for the
 synthetic task. The log is
 `varied-synthetic-C256-B4-N1024-restore-20261018.log`. No production source
 or service changed.
+
+### Frozen synthetic quality set: pager stability versus answer quality (2026-10-18)
+
+Eight synthetic prompts were run independently with the route-ID restoration
+candidate at 256 MiB MoE cache, context 1024, batch 4, two CPU threads,
+reasoning disabled, and a 64-token output cap. All eight processes returned
+exit code 0 and produced performance summaries; no routing assertion or
+expert-index failure occurred. Total times were 25,500.90, 27,075.28,
+28,008.30, 29,717.24, 25,351.30, 27,964.48, 27,041.24, and 26,184.58 ms
+(mean 27,105.42 ms).
+
+This is an execution-stability pass, not a model-quality pass. In raw
+one-shot CLI mode, arithmetic and simple yes/no reasoning contained the right
+facts but often repeated them; exact two-bullet formatting was not reliable;
+the unknown-owner case began with the correct `No` but continued into prompt
+text; the memory-retrieval case included the facts but added unrelated meta
+text; and the code case did not return the requested function. A follow-up
+chat-template run also stopped inside a reasoning block before a clean answer.
+These results indicate that the pager is stable while the current harness and
+model-serving protocol still need an application-level answer-quality gate.
+The frozen prompts and logs are retained as `quality-Q01-20261018.log` through
+`quality-Q08-20261018.log`, with the run summary in
+`quality-set-20261018-summary.txt`. No private data, production source, or
+live service was accessed or changed.
