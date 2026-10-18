@@ -85,6 +85,7 @@ def parser():
     result.add_argument("--parallel", type=lambda x: bounded_int(x, "--parallel", 1, 8), default=1)
     result.add_argument("--no-cont-batching", action="store_true", help="disable continuous batching for a single-slot latency probe")
     result.add_argument("--poll-batch", choices=("0", "1"), default="0", help="poll instead of sleeping while batch work is pending")
+    result.add_argument("--flash-attn", choices=("auto", "on", "off"), default="auto", help="select Flash Attention mode")
     result.add_argument("--moe-cache-mib", type=lambda x: bounded_int(x, "--moe-cache-mib", 0, 8192), default=0)
     result.add_argument("--startup-timeout", type=lambda x: bounded_int(x, "--startup-timeout", 5, 1800), default=180)
     return result
@@ -104,7 +105,7 @@ def main(argv=None):
         "-np", str(args.parallel), "-b", str(args.batch), "-ub", str(args.ubatch),
         "-t", str(args.threads), "-tb", str(args.threads),
         "--moe-cache-mib", str(args.moe_cache_mib),
-        "--poll-batch", args.poll_batch,
+        "--poll-batch", args.poll_batch, "--flash-attn", args.flash_attn,
         "--host", host, "--port", str(args.port), "--reasoning", "off",
     ]
     if args.no_cont_batching:

@@ -95,3 +95,9 @@ short exact request: baseline was 5.719/5.697 seconds for two turns, while the
 probe was 5.738/5.693 seconds. Both returned the exact marker and reused 27
 cached tokens. These flags remain diagnostic options for future hardware and
 are not the default.
+
+The launcher exposes `--flash-attn {auto,on,off}` for explicit runtime probes.
+On the current CPU host, `auto` took 5.739/5.722 seconds for two short turns;
+forcing `on` took 5.771/5.731 seconds. Both answers were exact and reused 27
+cached tokens, so `auto` remains the default. Flash Attention should be
+retested only when the runtime has a suitable accelerator.
