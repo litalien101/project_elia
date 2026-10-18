@@ -39,6 +39,13 @@ def bounded(value, label, limit, required=False):
         raise WorkbenchError(label + " exceeds its size or character limit.")
     return value
 
+# These limits keep a persistent session bounded and make cache invalidation
+# explicit instead of silently truncating an older conversation prefix.
+MAX_MESSAGE_CHARS = 12000
+MAX_SESSION_CHARS = 200000
+MAX_SESSION_MESSAGES = 64
+
+
 class Workbench:
     def __init__(self, home):
         root = private_home(home)
@@ -125,20 +132,34 @@ class Workbench:
         return endpoint, model, secret
 
     @staticmethod
-    def call(profile, system, prompt):
+    def _validate_messages(messages):
+        if (not isinstance(messages, list) or not messages or
+                not isinstance(messages[0], dict) or messages[0].get("role") != "system"):
+            raise WorkbenchError("Model messages must begin with one system message.")
+        total = 0
+        for message in messages:
+            if not isinstance(message, dict) or set(message) != {"role", "content"}:
+                raise WorkbenchError("Model messages must contain only role and content.")
+            if message["role"] not in ("system", "user", "assistant"):
+                raise WorkbenchError("Model message role is not supported.")
+            content = bounded(message["content"], "Model message", MAX_MESSAGE_CHARS, True)
+            total += len(content)
+        if total > MAX_SESSION_CHARS:
+            raise WorkbenchError("Model session history exceeds its size limit; reset the session explicitly.")
+
+    @staticmethod
+    def call_messages(profile, messages, max_tokens=1800):
+        Workbench._validate_messages(messages)
+        if not isinstance(max_tokens, int) or not 1 <= max_tokens <= 1800:
+            raise WorkbenchError("Model response limit must be between 1 and 1,800 tokens.")
         endpoint, model, secret = profile
-        # Keep the prefix message order and JSON encoding stable so a persistent
-        # loopback llama-server can reuse its prompt/KV cache between turns.
-        # Provider endpoints are left unchanged because cache_prompt is a
-        # llama-server extension, not a portable OpenAI API field.
+        # Keep message order and JSON encoding stable so a persistent loopback
+        # llama-server can reuse unchanged conversation-prefix KV state.
         payload = {
             "model": model,
             "temperature": 0.1,
-            "max_tokens": 1800,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": prompt},
-            ],
+            "max_tokens": max_tokens,
+            "messages": messages,
         }
         if urllib.parse.urlsplit(endpoint).hostname in ("localhost", "127.0.0.1", "::1"):
             payload["cache_prompt"] = True
@@ -157,9 +178,19 @@ class Workbench:
             result = json.loads(raw.decode())["choices"][0]["message"]["content"]
         except (UnicodeError, json.JSONDecodeError, KeyError, IndexError, TypeError):
             raise WorkbenchError("Model returned an unsupported response shape.") from None
-        if not isinstance(result, str) or not result.strip() or len(result) > 12000:
+        if not isinstance(result, str) or not result.strip() or len(result) > MAX_MESSAGE_CHARS:
             raise WorkbenchError("Model response must be text under 12,000 characters.")
         return result.strip()
+
+    @staticmethod
+    def call(profile, system, prompt):
+        return Workbench.call_messages(profile, [
+            {"role": "system", "content": bounded(system, "System prompt", MAX_MESSAGE_CHARS, True)},
+            {"role": "user", "content": bounded(prompt, "Prompt", MAX_MESSAGE_CHARS, True)},
+        ])
+
+    def session(self, profile_name, system):
+        return ModelSession(self.profile(profile_name), system)
 
     def plan(self, item_id, planner_name, reviewer_name):
         item = self.get(item_id)
@@ -205,6 +236,47 @@ class Workbench:
                         (now(), state, note, item["id"]))
         self.db.commit()
 
+
+
+class ModelSession:
+    """One owner-scoped conversation over a configured model endpoint.
+
+    The first system message and every completed turn stay byte-stable in the
+    request order, allowing a persistent loopback llama-server to reuse its
+    prompt/KV cache. A failed request does not mutate the session. Call reset()
+    explicitly when the owner starts a new conversation; sessions are never
+    shared or automatically merged.
+    """
+
+    def __init__(self, profile, system, max_tokens=1800):
+        if not isinstance(profile, tuple) or len(profile) != 3:
+            raise WorkbenchError("Model session profile is invalid.")
+        if not isinstance(max_tokens, int) or not 1 <= max_tokens <= 1800:
+            raise WorkbenchError("Model response limit must be between 1 and 1,800 tokens.")
+        self._profile = profile
+        self._max_tokens = max_tokens
+        self._system = bounded(system, "System prompt", MAX_MESSAGE_CHARS, True)
+        self._messages = [{"role": "system", "content": self._system}]
+
+    @property
+    def messages(self):
+        """Return an immutable view suitable for diagnostics without secrets."""
+        return tuple(dict(message) for message in self._messages)
+
+    def ask(self, prompt):
+        prompt = bounded(prompt, "Prompt", MAX_MESSAGE_CHARS, True)
+        if len(self._messages) + 2 > MAX_SESSION_MESSAGES:
+            raise WorkbenchError("Model session reached its turn limit; reset the session explicitly.")
+        user_message = {"role": "user", "content": prompt}
+        candidate = self._messages + [user_message]
+        Workbench._validate_messages(candidate)
+        answer = Workbench.call_messages(self._profile, candidate, self._max_tokens)
+        self._messages.extend((user_message, {"role": "assistant", "content": answer}))
+        return answer
+
+    def reset(self):
+        """Start a new conversation while retaining the same stable system prompt."""
+        self._messages = [{"role": "system", "content": self._system}]
 
 def render(item):
     result = dict(item)

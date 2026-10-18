@@ -36,3 +36,27 @@ Run `./bin/elia about` to see ELIA's current implementation-based capability rec
 `--send-to-models` confirms that the goal, scope, context, and planner proposal will be sent to the two endpoints. Use only non-sensitive task material. Model output is untrusted data and must match bounded JSON before storage. A reviewer may recommend changes; ELIA does not resolve disagreement or learn from model output automatically. The planner returns a summary, 1–8 steps, checks, and risks. The reviewer returns approve/revise, concerns, and missing checks. Neither model can call ELIA tools. Calls have a 60-second timeout and 1 MB response cap. Failed or malformed responses are not saved as reviewed plans.
 
 This optional API workbench is separate from offline `elia think`. `elia think` uses only local math, rules, and memory retrieval. The API workbench is a supervised planning loop, not autonomous self-maintenance or self-learning. File inventories, code changes, automatic scheduling, Instance Manager discovery, and outcome-based learning are not implemented.
+
+## Persistent local session contract (research runtime)
+
+For the 30B local target, use one explicit `ModelSession` per owner and
+conversation. The session keeps a stable system message followed by completed
+user and assistant turns, and sends the full ordered message list with
+`cache_prompt=true` to a loopback llama-server. When the server stays alive,
+llama.cpp can reuse the unchanged prefix KV state on the next turn instead of
+prefilling it again.
+
+A session is created from a configured profile and is not shared between users
+or requests. `ask()` appends a user turn only after the request succeeds, so a
+failed request can be retried without changing the prefix. `reset()` is
+explicit: it retains the system message and discards prior turns. The session
+rejects oversized messages, histories, and turn counts instead of silently
+truncating context. Changing any earlier message bytes, model, template, or
+sampling settings can invalidate the server cache; the client therefore keeps
+message order and JSON serialization stable.
+
+This client contract assumes a separately supervised, long-lived local
+llama-server process. It does not start, stop, or restart a server from a user
+request, and it does not change `elia-web.service`. Server lifecycle, model
+loading, memory limits, health checks, and recovery belong to the isolated
+runtime deployment that will be measured before any production integration.
