@@ -119,3 +119,15 @@ batch-4 scheduling or index materialization; the generic assertion site alone
 does not identify which `GET_ROWS` node supplied the invalid index. The batch-1
 log is `representative4-two-bullets-C4000-B1-20261018.log` in the isolated
 artifact. No source or runtime change was made for this narrowing run.
+
+### Verbose scheduling follow-up
+
+A verbose repeat confirmed that the bounds assertion occurs immediately after
+scheduler graph reallocation (`nodes = 3464`, `splits = 49`) and before the
+layer-0 slot-map callback completes. The assertion is in the generic float
+`GET_ROWS` implementation at `ggml/src/ggml-cpu/ops.cpp:5434`; this run did not
+identify the exact tensor node that supplied the invalid index. The run was
+terminated after the repeated assertion and is retained as
+`representative5-two-bullets-C4000-B4-verbose-20261018.log`. This is diagnostic
+evidence only; the isolated candidate source and production runtime remain
+unchanged.
