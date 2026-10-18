@@ -334,3 +334,18 @@ cache eviction alone. The discrepancy is between the raw completion path,
 which has passing isolated cases, and the server path, which fails even with
 full residency. Server-mode route-ID lifetime or batching remains unresolved;
 no application integration or production service change was attempted.
+
+### Server raw-completion control (2026-10-18)
+
+The isolated server was started with Jinja disabled and a 4,000 MiB MoE
+cache, then sent a raw `/completion` request rather than a chat request. It
+processed 28 of 29 prompt tokens at about 0.40 tokens/s before hitting the
+same `GGML_ASSERT(i01 >= 0 && i01 < ne01)` failure; the client timed out after
+90 seconds and the server was stopped. The log is
+`llama-server-raw-C4000-20261018.log`.
+
+This rules out chat-template formatting as the only cause. The current
+route-ID restoration candidate passes selected raw `llama-completion` runs but
+fails through the `llama-server` request path even with full residency. The
+server graph/batching path remains a separate unresolved integration target;
+no production service or app source was changed.
