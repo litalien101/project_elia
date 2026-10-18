@@ -318,3 +318,19 @@ private data was sent. The raw `llama-completion` stability passes therefore
 do not establish server-mode safety. The candidate needs a server-mode
 reproduction and fix, or a documented serving constraint, before application
 integration.
+
+### Server-mode full-cache control (2026-10-18)
+
+A full-cache loopback control used the same server settings and synthetic chat
+request as the 256 MiB test, but with a 4,000 MiB MoE cache on port 19878. The
+server reached `/health`, processed the prompt to 60 of 60 prompt tokens, and
+then hit the same `GGML_ASSERT(i01 >= 0 && i01 < ne01)` failure. The client
+received no response before its 90-second timeout; the isolated server was
+stopped afterward. The retained log is
+`llama-server-quality-C4000-20261018.log`.
+
+Because the full-cache control also fails, this is not currently explained by
+cache eviction alone. The discrepancy is between the raw completion path,
+which has passing isolated cases, and the server path, which fails even with
+full residency. Server-mode route-ID lifetime or batching remains unresolved;
+no application integration or production service change was attempted.
