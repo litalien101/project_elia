@@ -259,3 +259,20 @@ the safe operating floor for this batch-4 workload. The artifact logs are
 `representative-stress-two-bullets-C128-B1-N1024-restore-fresh-20261018.log`
 and `representative-stress-two-bullets-C128-B4-N1024-restore-fresh-20261018.log`.
 No production source or service was changed.
+
+### Varied workload at the 256 MiB boundary (2026-10-18)
+
+A longer synthetic fact-constrained prompt was run with the route-ID
+restoration candidate at 256 MiB cache, context 1024, batch 4, two CPU
+threads, and a 16-token output cap. The run completed its prompt and
+sampling phases without a routing assertion; the retained log reports 122
+prompt tokens at 3.97 tokens/s, 15 generation steps at 3.10 tokens/s, and
+35,561.38 ms total.
+
+The execution result and answer quality must be reported separately. The
+model began with an incomplete statement ("The cache size is 128 MiB. The
+smallest safe cache is") instead of returning the requested three fact-only
+bullets. This is a plumbing pass but a response-quality failure for the
+synthetic task. The log is
+`varied-synthetic-C256-B4-N1024-restore-20261018.log`. No production source
+or service changed.
