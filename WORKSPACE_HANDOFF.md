@@ -986,3 +986,29 @@ cache flag, context reuse, changed-context refusal, reset behavior, and exactly
 two endpoint calls before the refusal. Python compilation and `git diff --check`
 passed. Production `elia-web.service` was not changed, restarted, or connected
 to this bridge.
+
+
+## Current two-vCPU host optimization ceiling (2026-10-18 12:58 UTC)
+
+The current Lightsail host exposes one physical Xeon core with two hyperthreads,
+15 GiB usable RAM, no swap, and AVX-512 flags. The known-good resident binary
+was built with AVX2 and remains the selected runtime.
+
+- The existing research defaults remain `threads=2`, `batch=512`,
+  `ubatch=128`, `parallel=1`, `moe-cache=0`, and Flash Attention `auto`.
+  Earlier matched probes already established the batch improvement and that
+  scheduling/forced Flash Attention did not help.
+- A short isolated thread probe preserved the exact first marker and measured
+  6.670/3.900 seconds with one thread versus 5.705/3.239 seconds with two
+  threads. Keep both exposed hyperthreads for this workload.
+- An isolated `GGML_NATIVE=ON` AVX-512 build completed but aborted while loading
+  the target model with `double free or corruption (out)`. It was rejected;
+  the known-good AVX2 binary was not replaced. The build and logs remain under
+  the private research data directory for diagnosis only.
+- The useful speed path on this host remains persistent resident inference plus
+  stable prefix caching: the earlier matched 396-token prefix took 79.377
+  seconds on its first turn and 9.392 seconds on the repeated turn. Larger
+  context or speculative decoding remains unsuitable on this two-vCPU host.
+
+No production service, deployed binary, model file, or user data was changed.
+`elia-web.service` stayed active throughout the isolated probes.

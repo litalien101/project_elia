@@ -112,3 +112,13 @@ On the current CPU host, `auto` took 5.739/5.722 seconds for two short turns;
 forcing `on` took 5.771/5.731 seconds. Both answers were exact and reused 27
 cached tokens, so `auto` remains the default. Flash Attention should be
 retested only when the runtime has a suitable accelerator.
+
+
+## Current two-vCPU host result
+
+Keep the resident launcher at two inference threads, batch 512, physical batch
+128, one slot, zero MoE cache, and Flash Attention `auto`. A short isolated
+probe measured 6.670/3.900 seconds with one thread versus 5.705/3.239 seconds
+with two threads while preserving the first marker. A native AVX-512 build was
+rejected after aborting during model load; the known-good AVX2 build remains the
+runtime. These host-specific results are recorded in `WORKSPACE_HANDOFF.md`.
