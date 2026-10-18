@@ -147,3 +147,14 @@ The intended contribution is a measurable **minimum-sufficient expert
 representation** policy: a runtime that chooses how much of an expert must be
 materialized, records why, and proves the quality and cost of that choice. The
 pager and cache are enabling infrastructure for that claim.
+
+## Representation terminology and evaluation split
+
+The proposal uses **route- and input-conditioned compact surrogate** instead of
+“sufficient statistic” unless a formal sufficiency property is proved. The
+surrogate is evaluated against the full expert with a declared normalized output
+error. Representation novelty, fidelity-tier decision policy, and end-to-end
+systems benefit are separate claims. ELIA may use an established compression
+method and still contribute a decision policy, but neither claim is accepted
+without ablations against fixed compressed execution, conventional paging, and
+full-expert execution.

@@ -32,9 +32,9 @@ bounded full-expert paging as C1, and staged materialization as C2/C3.
 
 ## 3. Related work
 
-To be completed from primary literature on MoE routing, memory systems, model
-compression, speculative execution, caching, and approximate computation. No
-related-work claim is complete until its citation is added and checked.
+Existing work already covers adjacent mechanisms. *Harder Task Needs More Experts* studies input-dependent expert selection (<https://aclanthology.org/2024.acl-long.696/>). DynaExq studies dynamic expert precision, asynchronous promotion and demotion, and memory pooling (<https://arxiv.org/abs/2511.15015>). SpecMD studies expert caching, prefetching, miss handling, and eviction policies (<https://arxiv.org/abs/2602.03921>).
+
+ELIA therefore does not claim novelty for adaptive routing, adaptive precision, promotion, caching, prefetching, or eviction individually. Its candidate contribution is a quality-constrained materialization policy: select the minimum representation needed for a routed computation, calibrate a confidence estimate against full-expert output error, and promote only when the declared error bound is at risk. A sketch that is only another quantized, pruned, or low-rank expert is an engineering integration, not by itself a new method. This distinction remains a hypothesis until C1 correctness passes and C2/C3 ablations measure quality, traffic, latency, and promotion overhead.
 
 ## 4. Methodology
 
