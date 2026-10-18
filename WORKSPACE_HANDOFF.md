@@ -802,3 +802,12 @@ with 244 hits, 1,240 misses, zero evictions, and the same 5,523 MiB host
 context. The route result is stable, but the memory envelope remains above the
 planner target. Treat this as diagnostic evidence only; keep production
 untouched until the envelope is resolved.
+
+## 4,000 MiB memory-safe arm (2026-10-18 05:05 UTC)
+
+Lowering the isolated cache to 4,000 MiB preserved the route-ID result: exact
+and batch-4 C1 both emitted a. The fit planner succeeded without warnings,
+projecting 14,728 and 14,730 MiB respectively and leaving 1,062 and 1,060 MiB
+free against its 1,024 MiB target. Host memory was 14,727 and 14,729 MiB, with
+zero evictions. This is a candidate isolated cache envelope only; production
+source and service remain unchanged.
