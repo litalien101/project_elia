@@ -108,3 +108,14 @@ Captured logs are retained in
 
 No production source, service configuration, deployed binary, or running
 service was changed by this gate.
+
+### Batch-size narrowing follow-up
+
+The same representative two-bullets prompt passes with the candidate at the
+same 4,000 MiB cache and batch 1: exit code 0, total time 9,241.15 ms. It
+crashes at batch 4 while the full-residency batch-4 control succeeds. This
+narrows the open failure to the interaction between the paged cache and
+batch-4 scheduling or index materialization; the generic assertion site alone
+does not identify which `GET_ROWS` node supplied the invalid index. The batch-1
+log is `representative4-two-bullets-C4000-B1-20261018.log` in the isolated
+artifact. No source or runtime change was made for this narrowing run.
