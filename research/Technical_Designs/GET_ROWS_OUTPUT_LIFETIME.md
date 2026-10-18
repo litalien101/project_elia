@@ -58,9 +58,16 @@ caches point directly to that directory and use Ninja in Release mode with the
 artifact's `zig-cxx` wrapper. The captured configuration reports
 `llama.cpp 0.7.0-dev`.
 
-This source directory has no `.git` metadata, and the build ran without Git,
-so no exact upstream commit can be recovered from the source or generated build
-metadata. The separate `llama-b11687` binary archive identifies its own build as
-`b11687-c80475452`, but it is not the patched source build. The experimental
-source is therefore sufficient to reproduce the recorded isolated artifact,
-while its upstream provenance remains incomplete.
+The unmodified baseline file has SHA-256
+`bf88d8336a7ccecb7c169b59ccdccff96dcfd94c5774be921062f5da13c350ae`. That
+hash matches the same file inside the artifact's `llama-src.tar.gz`, whose root
+directory is `llama.cpp-b11687`. The companion binary logs identify the
+matching release build as `b11687-c80475452`. The official release record maps
+`b11687` to upstream commit `c804754`:
+https://github.com/ggml-org/llama.cpp/releases/tag/b11687
+
+The source directory has no `.git` metadata because it was unpacked, but the
+archive, baseline hash, release name, and build record pin the experiment to
+that upstream release. The candidate source is that baseline plus the
+20-line GET_ROWS lifetime patch; its SHA-256 is
+`5e7d03e404d21ef476c769e12b8fd4264aa0719ffad7ecdcb8df0569e0f32936`.
