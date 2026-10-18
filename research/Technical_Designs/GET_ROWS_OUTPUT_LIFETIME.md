@@ -240,3 +240,22 @@ At 128 MiB and context 1024, the bounded run did not produce a completion or
 a terminal diagnostic before it was stopped. That is an unresolved lower-bound
 case, not a claimed pass or a confirmed crash. The logs are retained under the
 `representative-stress-two-bullets-C*` names in the isolated artifact.
+
+### 128 MiB boundary clarification (2026-10-18)
+
+The earlier 128 MiB result was incomplete. Fresh bounded runs with the same
+route-ID restoration candidate and context 1024 produced a split result:
+
+- batch 1, four generated tokens: exit code 0; prompt and generation completed
+  in 5,478.02 ms total at about 3.1 tokens/s prompt and 3.2 tokens/s
+  generation;
+- batch 4, four generated tokens: reproduced an expert-index failure in
+   (, ) while reading
+  ; the bounded process was stopped after the
+  diagnostic and produced no completion.
+
+This establishes that 128 MiB is usable for a narrow batch-1 case but is below
+ the safe operating floor for this batch-4 workload. The artifact logs are
+
+and .
+No production source or service was changed.
