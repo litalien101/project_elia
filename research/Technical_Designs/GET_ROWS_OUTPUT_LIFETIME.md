@@ -461,3 +461,15 @@ structured-output checks. Speed is measured separately as time to first token,
 target decode tokens/sec, accepted draft tokens per step, and memory high-water
 mark. No speculative or hardware change is production-ready until those
 measurements are repeatable.
+### Larger target models
+
+The 30B target is the current measured baseline, not a size ceiling. A larger
+quality target can use the same architecture: the larger model remains the
+verifier and final authority, while a draft model, prefix KV reuse, and
+accelerated prefill reduce wasted work. The memory budget must include model
+weights, runtime workspace, KV cache, and the draft model together. A 32 GiB
+CPU host may fit some larger low-bit targets with a very small active context,
+but it leaves little headroom for useful KV cache or speculative decoding; a
+64 GiB-or-more host or adequate GPU VRAM is the safer planning envelope. The
+actual candidate must be measured from its GGUF size and startup high-water
+mark before purchase or deployment.

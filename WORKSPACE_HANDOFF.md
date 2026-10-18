@@ -883,3 +883,13 @@ set is the gate: target-only and speculative runs must match constrained
 answers and structured-output checks. Record time to first token, target decode
 speed, accepted draft tokens, and memory high-water mark before considering
 production integration. No production service or binary was changed.
+
+### Larger target models
+
+The 30B model is a measured baseline, not the intended maximum. If a larger
+model gives better personalized reasoning, it can remain the target authority
+while speculative decoding, prefix KV reuse, and faster prefill provide the
+speed path. A 32 GiB CPU host may fit some larger low-bit models only with a
+small active context and little room for a draft model; 64 GiB or more, or
+adequate GPU VRAM, is the safer planning envelope. Candidate size must be
+verified from the actual model file and runtime high-water mark.
