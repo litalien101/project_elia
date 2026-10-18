@@ -15,3 +15,4 @@ record so future work does not repeat it without new evidence.
 - [NR-010 — Forced-copy allocator lifetime patch is not a safe fix](NR-010-forced-copy-lifetime.md)
 - [NR-011 — GET_ROWS output protection is not yet an operational fix](NR-011-get-rows-output-lifetime.md)
 - [NR-012 — Retaining forced slot-map copies is not a safe alias fix](NR-012-targeted-slot-map-retention.md)
+- [NR-013 — Input/output flags on forced map copies do not restore C1](NR-013-forced-copy-input-output.md)

@@ -757,3 +757,11 @@ The change was rejected and the clean isolated source/binary were restored.
 This shows that extending map-copy lifetime alone is insufficient; the route-ID
 tensor itself must be made non-aliasing and preserved through its consuming
 `MUL_MAT_ID` operations.
+
+## Forced-copy input/output lifetime rejected (2026-10-18 01:07 UTC)
+
+A second scheduler lifetime arm marked forced slot-map copies as both allocator
+inputs and outputs. The isolated build and C0 completed, but exact C1 again
+failed at `ggml-cpu/ops.cpp:5434` in `GET_ROWS` with an invalid route ID. The
+arm was removed and the clean source/binary restored. Map-copy lifetime alone is
+not sufficient; the route-ID tensor dependency must be preserved explicitly.
