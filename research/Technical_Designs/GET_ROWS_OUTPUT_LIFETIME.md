@@ -206,3 +206,18 @@ review are still required before any deployment or publication. The live ELIA
 service and production app source were not changed. Logs are retained in the
 owner-authorized isolated artifact under the `representative9` through
 `representative15` names.
+
+
+### Batch-size stress follow-up
+
+The route-ID restoration candidate also passed the same representative
+two-bullets prompt at larger micro-batches with the 4,000 MiB cache:
+
+- batch 2: exit code 0, no assertions, total time 10,114.70 ms;
+- batch 8: exit code 0, no assertions, total time 8,892.46 ms.
+
+These runs extend the passing matrix beyond the original batch-4 gate. They
+remain isolated evidence; lower cache budgets, longer contexts, other model
+shapes, and production integration still require separate review. Logs are
+`representative-stress-two-bullets-C4000-B2-restore-20261018.log` and
+`representative-stress-two-bullets-C4000-B8-restore-20261018.log`.
