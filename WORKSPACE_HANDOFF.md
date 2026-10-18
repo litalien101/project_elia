@@ -765,3 +765,20 @@ inputs and outputs. The isolated build and C0 completed, but exact C1 again
 failed at `ggml-cpu/ops.cpp:5434` in `GET_ROWS` with an invalid route ID. The
 arm was removed and the clean source/binary restored. Map-copy lifetime alone is
 not sufficient; the route-ID tensor dependency must be preserved explicitly.
+
+## GET_ROWS output-lifetime result (2026-10-18 04:38 UTC)
+
+The isolated route-ID experiment tested a downstream ggml_cont copy and then a
+narrower graph lifetime boundary. The downstream copy reproduced C0 a but C1
+Paris and retained the duplicated final route ID; this is recorded as NR-014.
+Marking only the GET_ROWS result with ggml_set_output() and feeding that result
+directly to MUL_MAT_ID produced a for both exact C0 and 5500 MiB C1. C1
+reported 666 cache hits, 1,254 misses, zero evictions, 5,523 MiB host context,
+and 1,738.58 ms prompt evaluation.
+
+This is an isolated artifact result, not a production change. The immediate
+alias mechanism is now confirmed, and the single sampled arm restores the
+equivalence token. Repeat this arm across representative batches and quantify
+the retained output cost before proposing a reviewable source patch. Do not
+restart elia-web.service or publish the local documentation commits until that
+gate is satisfied.
