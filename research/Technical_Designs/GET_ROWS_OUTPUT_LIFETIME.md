@@ -49,3 +49,18 @@ candidate and its evidence; it does not change the binary used by the live
 service. Any future integration must first identify and claim the authoritative
 llama.cpp source and build pipeline, apply the patch there, build a replacement
 runtime, and run the broader workload gate before a deployment decision.
+
+## Experimental source provenance
+
+The authorized artifact contains the complete experimental source tree at
+`/srv/elia_ai/data/.elia-weight-residency-20261017/llama-src`. The CMake build
+caches point directly to that directory and use Ninja in Release mode with the
+artifact's `zig-cxx` wrapper. The captured configuration reports
+`llama.cpp 0.7.0-dev`.
+
+This source directory has no `.git` metadata, and the build ran without Git,
+so no exact upstream commit can be recovered from the source or generated build
+metadata. The separate `llama-b11687` binary archive identifies its own build as
+`b11687-c80475452`, but it is not the patched source build. The experimental
+source is therefore sufficient to reproduce the recorded isolated artifact,
+while its upstream provenance remains incomplete.
