@@ -4,7 +4,7 @@ The ELIA (Expert-Layered Inference Architecture) workbench lets ELIA send a boun
 
 ## Configure model profiles
 
-This version calls OpenAI-compatible HTTPS `/chat/completions` endpoints. A loopback HTTP endpoint is allowed for a local gateway. The configuration contains endpoint/model names and environment variable *names*, never API keys. Create `~/.config/elia/model-profiles.json` with mode `0600`:
+This version calls OpenAI-compatible HTTPS `/chat/completions` endpoints. A loopback HTTP endpoint is allowed for a local gateway. For loopback llama-server endpoints, ELIA sends `cache_prompt=true` and uses stable message serialization so a persistent server can reuse unchanged conversation-prefix KV state; external provider requests do not receive this llama.cpp-specific field. The configuration contains endpoint/model names and environment variable *names*, never API keys. Create `~/.config/elia/model-profiles.json` with mode `0600`:
 
 ```json
 {

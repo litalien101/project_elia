@@ -127,8 +127,22 @@ class Workbench:
     @staticmethod
     def call(profile, system, prompt):
         endpoint, model, secret = profile
-        body = json.dumps({"model": model, "temperature": 0.1, "max_tokens": 1800,
-                           "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]}).encode()
+        # Keep the prefix message order and JSON encoding stable so a persistent
+        # loopback llama-server can reuse its prompt/KV cache between turns.
+        # Provider endpoints are left unchanged because cache_prompt is a
+        # llama-server extension, not a portable OpenAI API field.
+        payload = {
+            "model": model,
+            "temperature": 0.1,
+            "max_tokens": 1800,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": prompt},
+            ],
+        }
+        if urllib.parse.urlsplit(endpoint).hostname in ("localhost", "127.0.0.1", "::1"):
+            payload["cache_prompt"] = True
+        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
         req = urllib.request.Request(endpoint, body, {"Authorization": "Bearer " + secret, "Content-Type": "application/json"}, method="POST")
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
