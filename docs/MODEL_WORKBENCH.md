@@ -1,0 +1,38 @@
+# Supervised model workbench
+
+The ELIA (Expert-Layered Inference Architecture) workbench lets ELIA send a bounded owner-written work request to one model for a plan and a second model for an independent review. It stores proposals and reviews in a separate owner-only `workbench.sqlite3` under ELIA private data. It never reads project files, edits files, runs commands, or applies an approved proposal. “Approve” records the owner's decision only.
+
+## Configure model profiles
+
+This version calls OpenAI-compatible HTTPS `/chat/completions` endpoints. A loopback HTTP endpoint is allowed for a local gateway. The configuration contains endpoint/model names and environment variable *names*, never API keys. Create `~/.config/elia/model-profiles.json` with mode `0600`:
+
+```json
+{
+  "profiles": {
+    "planner": {"endpoint": "https://provider.example/v1/chat/completions", "model": "configured-model-id", "api_key_env": "ELIA_PLANNER_TOKEN"},
+    "reviewer": {"endpoint": "https://another-provider.example/v1/chat/completions", "model": "another-configured-model-id", "api_key_env": "ELIA_REVIEWER_TOKEN"}
+  }
+}
+```
+
+Set named credential environment variables in ELIA's protected launch environment. Never put their values in this JSON file, ELIA data, shell history, or task notes. These generic profiles are not automatically discovered from the VS Code Instance Manager. A manager-issued gateway connection still needs an authorized endpoint and client credential made available to ELIA through a separately reviewed secure configuration path. ELIA does not bundle provider keys or tokens.
+
+## Capability awareness
+
+Run `./bin/elia about` to see ELIA's current implementation-based capability record. The planner and reviewer receive this same record, including the facts that ELIA has no file executor, general intelligence claim, background service, or automatic Instance Manager pairing. This helps models make plans that fit the actual system; it does not give ELIA human-like self-awareness. Keep `elia/capabilities.py` aligned with code changes.
+
+## Use
+
+```sh
+./bin/elia work create --kind review --goal "Review the bounded math benchmark" --scope "benchmark/" --context "Check clarity and edge cases only."
+./bin/elia work providers
+./bin/elia work list
+./bin/elia work show WORK_ITEM_UUID
+./bin/elia work plan WORK_ITEM_UUID --planner planner --reviewer reviewer --send-to-models
+./bin/elia work approve WORK_ITEM_UUID --note "Reviewed the proposal"
+./bin/elia work reject WORK_ITEM_UUID --note "Out of scope"
+```
+
+`--send-to-models` confirms that the goal, scope, context, and planner proposal will be sent to the two endpoints. Use only non-sensitive task material. Model output is untrusted data and must match bounded JSON before storage. A reviewer may recommend changes; ELIA does not resolve disagreement or learn from model output automatically. The planner returns a summary, 1–8 steps, checks, and risks. The reviewer returns approve/revise, concerns, and missing checks. Neither model can call ELIA tools. Calls have a 60-second timeout and 1 MB response cap. Failed or malformed responses are not saved as reviewed plans.
+
+This optional API workbench is separate from offline `elia think`. `elia think` uses only local math, rules, and memory retrieval. The API workbench is a supervised planning loop, not autonomous self-maintenance or self-learning. File inventories, code changes, automatic scheduling, Instance Manager discovery, and outcome-based learning are not implemented.

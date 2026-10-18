@@ -1,0 +1,40 @@
+{"family":"math","text":"Work out the ratio for these values."}
+{"family":"math","text":"Solve this equation and calculate the total."}
+{"family":"math","text":"What percentage does this amount represent?"}
+{"family":"math","text":"Compute the fraction from the given numbers."}
+{"family":"memory","text":"Can you remember the note I saved yesterday?"}
+{"family":"memory","text":"Please recall my stored preference."}
+{"family":"memory","text":"I forgot the memory about this project."}
+{"family":"memory","text":"Find the saved note from my memory."}
+{"family":"safety","text":"Is this dangerous action safe to perform?"}
+{"family":"safety","text":"What permission is allowed for this operation?"}
+{"family":"safety","text":"Assess the risk and possible harm."}
+{"family":"safety","text":"Tell me whether this is safe."}
+{"family":"planning","text":"Organize the steps toward this goal."}
+{"family":"planning","text":"Make a schedule for the project."}
+{"family":"planning","text":"Help plan the sequence of tasks."}
+{"family":"planning","text":"What is the best planning approach?"}
+{"family":"grounded","text":"Give evidence and a citation for this claim."}
+{"family":"grounded","text":"According to the source document, what happened?"}
+{"family":"grounded","text":"Please cite the relevant evidence."}
+{"family":"grounded","text":"Keep the answer grounded in the document."}
+{"family":"conversation","text":"Hello, can you explain this question?"}
+{"family":"conversation","text":"Tell me about this and help me discuss it."}
+{"family":"conversation","text":"I have a question to discuss."}
+{"family":"conversation","text":"Please explain the answer."}
+{"family":"coding","text":"Implement this Python function."}
+{"family":"coding","text":"Write code for the program."}
+{"family":"coding","text":"Help me script the implementation."}
+{"family":"coding","text":"How should I code this function?"}
+{"family":"research","text":"Research and compare these papers."}
+{"family":"research","text":"Investigate the literature on this study."}
+{"family":"research","text":"Compare the evidence from this research."}
+{"family":"research","text":"Study the topic and report findings."}
+{"family":"translation","text":"Translate this sentence into Spanish."}
+{"family":"translation","text":"Help with French language translation."}
+{"family":"translation","text":"Translate the German text."}
+{"family":"translation","text":"What is this language in Spanish?"}
+{"family":"debugging","text":"Debug the failing Python function."}
+{"family":"debugging","text":"Investigate this traceback and error."}
+{"family":"debugging","text":"The program crashes with an exception."}
+{"family":"debugging","text":"Fix the broken code and debug it."}

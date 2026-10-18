@@ -1,0 +1,31 @@
+# Local ELIA data and private imports
+.elia/
+data/
+memory/
+imports/
+exports/
+recordings/
+transcripts/
+models/
+*.sqlite
+*.sqlite3
+*.db
+*.gguf
+*.onnx
+*.wav
+*.mp3
+*.m4a
+
+# Local development state
+.venv/
+node_modules/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Historical rollback snapshots remain on the server but are not source history
+*.pre-*
+*.bak
+*.tmp
+*.swp
+elia.data_dir

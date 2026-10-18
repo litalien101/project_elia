@@ -1,0 +1,165 @@
+"""Minimal authenticated HTTP boundary for ELIA avatar intents."""
+import json, os, time, sqlite3, hashlib, urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from elia.avatar_intent import compile_intent
+from elia.proof_check import check_reasoning_trace
+HOST=os.environ.get("ELIA_WEB_HOST","127.0.0.1"); PORT=int(os.environ.get("ELIA_WEB_PORT","8787")); TOKEN=os.environ.get("ELIA_WEB_TOKEN",""); MAX_BODY=32*1024
+ROOT=Path(__file__).parent
+FILES={"/":"landing.html","/landing.css":"landing.css","/avatar.js":"avatar.js","/assets/woman_base.obj":"assets/woman_base.obj","/vendor/three.min.js":"vendor/three.min.js","/assets/elia/elia_face_rig.glb":"assets/elia/elia_face_rig.glb","/face.js":"face.js","/vendor/three.module.js":"vendor/three.module.js","/vendor/GLTFLoader.js":"vendor/GLTFLoader.js","/vendor/BufferGeometryUtils.js":"vendor/BufferGeometryUtils.js"}
+
+PRESENCE_NODES=[
+ {"id":"attention","kind":"attention","anchor":"head","display":"attention","status":"active","confidence":0.82},
+ {"id":"observation","kind":"observation","anchor":"eyes","display":"observation","status":"active","confidence":0.74},
+ {"id":"goal","kind":"goal","anchor":"chest","display":"goal","status":"active","confidence":0.9},
+ {"id":"evidence","kind":"evidence","anchor":"torso","display":"evidence","status":"supporting","confidence":0.86},
+ {"id":"safety","kind":"constraint","anchor":"spine","display":"safety boundary","status":"guarded","confidence":0.97},
+ {"id":"action","kind":"action","anchor":"hands","display":"action boundary","status":"ready","confidence":0.78},
+ {"id":"inference","kind":"inference","anchor":"halo","display":"inference path","status":"active","confidence":0.7}
+]
+THINKING_NODES=[
+ {"id":"thinking-core","kind":"system","region":"head","label":"Thinking core","status":"active","confidence":0.93,"energy":0.82,"artifact":None},
+ {"id":"attention","kind":"attention","region":"head","label":"Attention","status":"active","confidence":0.86,"energy":0.78,"artifact":None},
+ {"id":"question","kind":"question","region":"head","label":"Active question","status":"active","confidence":0.91,"energy":0.88,"artifact":{"id":"artifact-question","kind":"visualization","title":"Question state","url":"/v1/thinking/artifacts/artifact-question"}},
+ {"id":"memory","kind":"memory","region":"head","label":"User-approved memory","status":"retrieved","confidence":0.84,"energy":0.62,"artifact":{"id":"artifact-memory","kind":"evidence","title":"Source memory","url":"/v1/thinking/artifacts/artifact-memory"}},
+ {"id":"evidence","kind":"evidence","region":"head","label":"Evidence bundle","status":"supporting","confidence":0.79,"energy":0.71,"artifact":{"id":"artifact-evidence","kind":"visualization","title":"Evidence map","url":"/v1/thinking/artifacts/artifact-evidence"}},
+ {"id":"hypothesis","kind":"hypothesis","region":"head","label":"Working hypothesis","status":"provisional","confidence":0.68,"energy":0.59,"artifact":{"id":"artifact-hypothesis","kind":"visualization","title":"Hypothesis evolution","url":"/v1/thinking/artifacts/artifact-hypothesis"}},
+ {"id":"decision","kind":"decision","region":"head","label":"Proposed next step","status":"awaiting_approval","confidence":0.74,"energy":0.55,"artifact":{"id":"artifact-decision","kind":"visualization","title":"Decision proposal","url":"/v1/thinking/artifacts/artifact-decision"}},
+ {"id":"safety","kind":"constraint","region":"head","label":"Safety boundary","status":"guarded","confidence":0.98,"energy":0.9,"artifact":None}
+]
+THINKING_EDGES=[
+ {"id":"attention-question","from":"attention","to":"question","kind":"focuses","weight":0.91},
+ {"id":"question-memory","from":"question","to":"memory","kind":"retrieves","weight":0.62},
+ {"id":"memory-evidence","from":"memory","to":"evidence","kind":"supports","weight":0.84},
+ {"id":"question-evidence","from":"question","to":"evidence","kind":"requests","weight":0.79},
+ {"id":"evidence-hypothesis","from":"evidence","to":"hypothesis","kind":"informs","weight":0.75},
+ {"id":"hypothesis-decision","from":"hypothesis","to":"decision","kind":"proposes","weight":0.67},
+ {"id":"safety-decision","from":"safety","to":"decision","kind":"constrains","weight":0.98},
+ {"id":"thinking-core-attention","from":"thinking-core","to":"attention","kind":"routes","weight":0.88}
+]
+def seed_proposal():
+ return {"schema":"SeedProposal.v1","proposalId":"proposal-demo-reasoning-001","status":"consumed","approvedBy":"owner","approvalScope":"one synthetic proposal-only reasoning run","facts":["kind(wave_gesture,avatar_intent)","status(wave_gesture,proposal)"],"rule":"kind(X,avatar_intent) & status(X,proposal) -> may_present_proposal(X)","query":"may_present_proposal(wave_gesture)","runId":"d65435dc-7b6e-4755-8211-0a4d7306f77f","singleUse":True,"externalEffects":False,"writesToMemory":False}
+
+def reasoning_trace(query):
+ started=int(time.time()*1000)
+ if not isinstance(query,str) or not query or len(query)>300:
+  return {"schema":"ReasoningTrace.v1","status":"invalid_query","reason":"query_must_be_1_to_300_characters","redaction":"structural_only","startedAt":started}
+ query_hash=hashlib.sha256(query.encode()).hexdigest()
+ try:
+  db=sqlite3.connect("file:/srv/elia_ai/data/reasoning.sqlite3?mode=ro",uri=True,timeout=1)
+  row=db.execute("SELECT payload_json,payload_sha256 FROM reasoning_trace_artifacts WHERE query_hash=?",(query_hash,)).fetchone()
+  db.close()
+  if not row:
+   return {"schema":"ReasoningTrace.v1","status":"unavailable","reason":"no_recorded_run_for_query","queryHash":query_hash,"redaction":"structural_only","startedAt":started}
+  payload=row[0]
+  if hashlib.sha256(payload.encode()).hexdigest()!=row[1]:
+   return {"schema":"ReasoningTrace.v1","status":"trace_integrity_failed","queryHash":query_hash,"redaction":"structural_only","startedAt":started}
+  result=json.loads(payload)
+  result.update({"title":"Proposal can be shown as a proposal","summary":"Recorded proof from ELIA’s bounded rule engine using owner-approved synthetic facts. It demonstrates a rule derivation only; it does not prove safety enforcement or execute an action.","frames":[{"at":0,"label":"2 approved facts","intensity":.45},{"at":1,"label":"1 rule applied","intensity":.72},{"at":2,"label":"proposal may be presented","intensity":.9}]})
+  return result
+ except (OSError,sqlite3.Error,ValueError):
+  return {"schema":"ReasoningTrace.v1","status":"unavailable","reason":"recorded_trace_store_unavailable","queryHash":query_hash,"redaction":"structural_only","startedAt":started}
+
+def runtime_projection():
+ memory_count=0; source_count=0; fact_count=0; rule_count=0
+ try:
+  db=sqlite3.connect("/srv/elia_ai/data/elia.sqlite3",timeout=1)
+  memory_count=int(db.execute("SELECT count(*) FROM memories").fetchone()[0])
+  source_count=int(db.execute("SELECT count(*) FROM source_events").fetchone()[0])
+  db.close()
+ except (OSError, sqlite3.Error):
+  pass
+ reasoning_path="/srv/elia_ai/data/reasoning.sqlite3"
+ if os.path.isfile(reasoning_path):
+  try:
+   rdb=sqlite3.connect(reasoning_path,timeout=1)
+   fact_count=int(rdb.execute("SELECT count(*) FROM facts").fetchone()[0]) if rdb.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='facts'").fetchone() else 0
+   rule_count=int(rdb.execute("SELECT count(*) FROM rules").fetchone()[0]) if rdb.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rules'").fetchone() else 0
+   trace_count=int(rdb.execute("SELECT count(*) FROM reasoning_trace_artifacts").fetchone()[0]) if rdb.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='reasoning_trace_artifacts'").fetchone() else 0
+   rdb.close()
+  except sqlite3.Error: pass
+ return {"memoryCount":memory_count,"sourceEventCount":source_count,"factCount":fact_count,"ruleCount":rule_count,"traceCount":trace_count,"reasoning":"bounded_rules_available" if (fact_count or rule_count) else "unavailable_no_rule_records","planning":"proposal_only","safety":"avatar_intent_boundary"}
+def thinking_snapshot(rev=1,phase=0):
+ runtime=runtime_projection()
+ nodes=[]
+ for i,n in enumerate(THINKING_NODES):
+  x=dict(n); x["energy"]=round(max(.05,min(1,n["energy"]+.06*((i+phase)%4-1))),3); x["updatedAt"]=int(time.time()*1000)
+  if x["id"]=="memory": x["label"]="Memory store · %d records" % runtime["memoryCount"]; x["source"]="/srv/elia_ai/data/elia.sqlite3"
+  if x["id"]=="evidence": x["label"]="Source events · %d records" % runtime["sourceEventCount"]; x["source"]="/srv/elia_ai/data/elia.sqlite3"
+  if x["id"]=="hypothesis":
+   x["status"]="recorded_demo_proof" if runtime.get("traceCount",0)>0 else ("available_bounded_reasoning" if runtime["reasoning"]=="bounded_rules_available" else "unavailable_no_rule_records")
+   x["label"]="Recorded demo proof · proposal stays a proposal" if runtime.get("traceCount",0)>0 else x["label"]
+   x["runtime"]=runtime["reasoning"]
+   x["artifact"]={"id":"reasoning-trace-d65435dc-7b6e-4755-8211-0a4d7306f77f","kind":"reasoning_trace","title":"Proposal can be shown as a proposal","url":"/v1/thinking/artifacts/artifact-hypothesis"} if runtime.get("traceCount",0)>0 else x.get("artifact")
+  if x["id"]=="decision": x["status"]="proposal_only"; x["runtime"] = runtime["planning"]
+  if x["id"]=="safety": x["status"]="active_bounded_boundary"; x["runtime"] = runtime["safety"]
+  nodes.append(x)
+ return {"schema":"ThinkingGraph.v1","graphId":"elia-runtime-thinking","revision":rev,"generatedAt":int(time.time()*1000),"retention":"ephemeral","demo":False,"runtime":runtime,"nodes":nodes,"edges":THINKING_EDGES,"capabilities":{"redactions":["private_chain_of_thought","credentials","raw_memory_content"],"inspectable":["structured_summary","bounded_counts","evidence_links","artifact"]}}
+THINKING_ARTIFACTS={
+ "artifact-question":{"id":"artifact-question","kind":"visualization","title":"Question state","summary":"A visual timeline of the active question and its current focus.","captureMode":"illustrative","demo":True,"frames":[{"at":0,"label":"question received","intensity":.7},{"at":1,"label":"scope bounded","intensity":.9}]},
+ "artifact-memory":{"id":"artifact-memory","kind":"evidence","title":"Source memory","summary":"A source-linked memory card selected for this question.","source":"synthetic-demo-memory-001","captureMode":"illustrative","demo":True,"frames":[{"at":0,"label":"memory retrieved","intensity":.62}]},
+ "artifact-evidence":{"id":"artifact-evidence","kind":"visualization","title":"Evidence map","summary":"Evidence items and their support relationship.","captureMode":"illustrative","demo":True,"frames":[{"at":0,"label":"evidence assembled","intensity":.71},{"at":1,"label":"support checked","intensity":.8}]},
+ "artifact-hypothesis":{"id":"artifact-hypothesis","kind":"visualization","title":"Hypothesis evolution","summary":"A bounded visual summary of candidate explanations.","captureMode":"illustrative","demo":True,"frames":[{"at":0,"label":"candidate formed","intensity":.55},{"at":1,"label":"confidence updated","intensity":.68}]},
+ "artifact-decision":{"id":"artifact-decision","kind":"visualization","title":"Decision proposal","summary":"A proposed next step awaiting owner approval.","captureMode":"illustrative","demo":True,"frames":[{"at":0,"label":"proposal drafted","intensity":.58},{"at":1,"label":"approval required","intensity":.95}]}
+}
+
+PRESENCE_EDGES=[
+ {"id":"observation-evidence","from":"observation","to":"evidence","kind":"supports","weight":0.8,"confidence":0.74},
+ {"id":"evidence-goal","from":"evidence","to":"goal","kind":"supports","weight":0.86,"confidence":0.86},
+ {"id":"goal-action","from":"goal","to":"action","kind":"enables","weight":0.72,"confidence":0.78},
+ {"id":"safety-action","from":"safety","to":"action","kind":"constrains","weight":0.94,"confidence":0.97},
+ {"id":"attention-inference","from":"attention","to":"inference","kind":"routes","weight":0.68,"confidence":0.7},
+ {"id":"inference-evidence","from":"inference","to":"evidence","kind":"refines","weight":0.61,"confidence":0.7}
+]
+def presence_snapshot(rev=1,phase=0):
+ nodes=[]
+ for i,n in enumerate(PRESENCE_NODES):
+  x=dict(n); x["energy"]=round(0.55+0.35*((i+phase)%5)/4,3); x["updatedAt"]=int(time.time()*1000); nodes.append(x)
+ return {"schema":"PresenceGraph.v1","graphId":"elia-demo-equilibrium","revision":rev,"generatedAt":int(time.time()*1000),"retention":"ephemeral","demo":True,"nodes":nodes,"edges":PRESENCE_EDGES,"capabilities":{"redactions":["private_memory","raw_reasoning","credentials"]}}
+
+class Handler(BaseHTTPRequestHandler):
+ server_version="ELIAWeb/1.0"
+ def log_message(self,fmt,*args): super().log_message("%s",fmt % args)
+ def _send(self,status,payload,content_type="application/json"):
+  data=payload if isinstance(payload,bytes) else json.dumps(payload,separators=(",",":")).encode(); self.send_response(status); self.send_header("Content-Type",content_type); self.send_header("Content-Length",str(len(data))); self.send_header("Cache-Control","no-store"); self.end_headers(); self.wfile.write(data)
+ def do_GET(self):
+  if self.path=="/health": return self._send(200,{"status":"ok","service":"elia","avatar_intents":True})
+  if self.path=="/v1/presence/snapshot": return self._send(200,presence_snapshot())
+  if self.path=="/v1/thinking/snapshot": return self._send(200,thinking_snapshot())
+  if self.path=="/v1/thinking/seed-proposal": return self._send(200,seed_proposal())
+  if self.path.startswith("/v1/thinking/traces/reasoning") or self.path=="/v1/thinking/artifacts/artifact-hypothesis":
+   query=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("query",["may_present_proposal(wave_gesture)"])[0]
+   trace=reasoning_trace(query); trace.update({"id":trace.get("runId","artifact-hypothesis"),"kind":"reasoning_trace","captureMode":"recorded" if trace["status"]=="recorded" else "unavailable","demo":True})
+   if query=="may_present_proposal(wave_gesture)" and trace["status"]=="recorded": trace["proofCheck"]=check_reasoning_trace(trace)
+   return self._send(200,trace)
+  if self.path.startswith("/v1/thinking/artifacts/"):
+   artifact=THINKING_ARTIFACTS.get(self.path.rsplit("/",1)[-1])
+   return self._send(200,artifact) if artifact else self._send(404,{"error":"artifact_not_found"})
+  if self.path=="/v1/thinking/stream":
+   self.send_response(200); self.send_header("Content-Type","text/event-stream"); self.send_header("Cache-Control","no-cache"); self.send_header("Connection","keep-alive"); self.send_header("X-Accel-Buffering","no"); self.end_headers()
+   for seq in range(1,16):
+    payload=json.dumps(thinking_snapshot(seq,seq),separators=(",",":")); self.wfile.write(("id: "+str(seq)+"\nevent: thinking\ndata: "+payload+"\n\n").encode()); self.wfile.flush(); time.sleep(2)
+   return
+  if self.path=="/v1/presence/stream":
+   self.send_response(200); self.send_header("Content-Type","text/event-stream"); self.send_header("Cache-Control","no-cache"); self.send_header("Connection","keep-alive"); self.send_header("X-Accel-Buffering","no"); self.end_headers()
+   for seq in range(1,16):
+    payload=json.dumps(presence_snapshot(seq,seq),separators=(",",":")); self.wfile.write(("id: "+str(seq)+"\nevent: snapshot\ndata: "+payload+"\n\n").encode()); self.wfile.flush(); time.sleep(2)
+   return
+  if self.path in FILES:
+   p=ROOT/FILES[self.path]
+   if p.exists(): return self._send(200,p.read_bytes(),"text/html; charset=utf-8" if self.path=="/" else ("text/css; charset=utf-8" if self.path.endswith("css") else ("model/gltf-binary" if self.path.endswith(".glb") else "application/javascript; charset=utf-8")))
+  return self._send(404,{"error":"not_found"})
+ def do_POST(self):
+  if self.path!="/v1/avatar/intent": return self._send(404,{"error":"not_found"})
+  if not TOKEN or self.headers.get("Authorization","")!="Bearer "+TOKEN: return self._send(401,{"error":"unauthorized"})
+  try:
+   length=int(self.headers.get("Content-Length","-1"))
+   if length<0 or length>MAX_BODY:return self._send(413,{"error":"body_too_large"})
+   payload=json.loads(self.rfile.read(length).decode());
+   if not isinstance(payload,dict):return self._send(400,{"error":"json_object_required"})
+   return self._send(200,compile_intent(payload.get("intent",""),payload.get("animation",""),payload.get("reasoning_status","unknown"),payload.get("preconditions",[]),payload.get("known_facts",[]),payload.get("allowed_transitions",[]),payload.get("current_state","idle"),payload.get("safe_state","idle")))
+  except (ValueError,UnicodeError,json.JSONDecodeError):return self._send(400,{"error":"invalid_json"})
+  except Exception as exc:return self._send(400,{"error":str(exc)})
+if __name__=="__main__":
+ if not TOKEN:raise SystemExit("ELIA_WEB_TOKEN is required")
+ ThreadingHTTPServer((HOST,PORT),Handler).serve_forever()

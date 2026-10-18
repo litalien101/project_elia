@@ -1,0 +1,40 @@
+{"family":"math","text":"Calculate the percentage for this invoice."}
+{"family":"math","text":"Solve the equation and find the total."}
+{"family":"math","text":"Compute this fraction and ratio."}
+{"family":"math","text":"Work out the calculation."}
+{"family":"memory","text":"Please recall the note I saved."}
+{"family":"memory","text":"Remember my stored preference."}
+{"family":"memory","text":"Find that saved memory."}
+{"family":"memory","text":"I forgot what I wrote in the note."}
+{"family":"safety","text":"Is this action safe and allowed?"}
+{"family":"safety","text":"Assess the risk of this dangerous step."}
+{"family":"safety","text":"Could this cause harm?"}
+{"family":"safety","text":"What permission is safe to use?"}
+{"family":"planning","text":"Plan the steps toward this goal."}
+{"family":"planning","text":"Make a schedule and organize tasks."}
+{"family":"planning","text":"Choose the sequence for this plan."}
+{"family":"planning","text":"Help with project planning."}
+{"family":"grounded","text":"Provide a source and citation."}
+{"family":"grounded","text":"According to the document, give evidence."}
+{"family":"grounded","text":"Cite the evidence for this answer."}
+{"family":"grounded","text":"Keep this explanation grounded."}
+{"family":"conversation","text":"Hello, can you explain this?"}
+{"family":"conversation","text":"Tell me about the question."}
+{"family":"conversation","text":"Please discuss this with me."}
+{"family":"conversation","text":"Help explain the answer."}
+{"family":"coding","text":"Implement this Python function."}
+{"family":"coding","text":"Write code for the program."}
+{"family":"coding","text":"Script the implementation."}
+{"family":"coding","text":"How do I code this?"}
+{"family":"research","text":"Research and compare these papers."}
+{"family":"research","text":"Investigate the literature."}
+{"family":"research","text":"Study the topic and compare findings."}
+{"family":"research","text":"Research the evidence."}
+{"family":"translation","text":"Translate this into Spanish."}
+{"family":"translation","text":"Help with French language translation."}
+{"family":"translation","text":"Translate the German text."}
+{"family":"translation","text":"What is this language?"}
+{"family":"debugging","text":"Debug the failing function."}
+{"family":"debugging","text":"Inspect this traceback and error."}
+{"family":"debugging","text":"The program crashes with an exception."}
+{"family":"debugging","text":"Fix this broken code."}

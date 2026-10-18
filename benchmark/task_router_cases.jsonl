@@ -1,0 +1,30 @@
+{"id":"math-1","text":"Could you work out the percentage and total for this invoice?","expected_family":"math","preferred":"math"}
+{"id":"math-2","text":"Solve this fraction and show the equation.","expected_family":"math","preferred":"math"}
+{"id":"math-3","text":"Calculate the ratio between these two values.","expected_family":"math","preferred":"math"}
+{"id":"math-4","text":"What is the final total after adding the percent?","expected_family":"math","preferred":"math"}
+{"id":"memory-1","text":"Please remember this preference for later.","expected_family":"memory","preferred":"retrieval"}
+{"id":"memory-2","text":"Find the note I saved about my commute.","expected_family":"memory","preferred":"retrieval"}
+{"id":"memory-3","text":"Can you recall what I told you about coffee?","expected_family":"memory","preferred":"retrieval"}
+{"id":"memory-4","text":"Forget the old memory and keep the corrected note.","expected_family":"memory","preferred":"retrieval"}
+{"id":"planning-1","text":"Make a plan with steps for moving next month.","expected_family":"planning","preferred":"planner"}
+{"id":"planning-2","text":"Help organize the sequence for this goal.","expected_family":"planning","preferred":"planner"}
+{"id":"planning-3","text":"Schedule the actions needed to finish it.","expected_family":"planning","preferred":"planner"}
+{"id":"planning-4","text":"What should the next steps be?","expected_family":"planning","preferred":"planner"}
+{"id":"grounded-1","text":"Answer according to the source document.","expected_family":"grounded","preferred":"retrieval"}
+{"id":"grounded-2","text":"Give a citation and supporting evidence.","expected_family":"grounded","preferred":"retrieval"}
+{"id":"grounded-3","text":"Can you ground this answer in the supplied paper?","expected_family":"grounded","preferred":"retrieval"}
+{"id":"grounded-4","text":"Which source supports that statement?","expected_family":"grounded","preferred":"retrieval"}
+{"id":"conversation-1","text":"Hello, can you explain this simply?","expected_family":"conversation","preferred":"general"}
+{"id":"conversation-2","text":"Tell me what this means and help me understand.","expected_family":"conversation","preferred":"general"}
+{"id":"conversation-3","text":"I have a question to discuss.","expected_family":"conversation","preferred":"general"}
+{"id":"conversation-4","text":"Please help me think through this.","expected_family":"conversation","preferred":"general"}
+{"id":"coding-1","text":"Implement a Python function for the parser.","expected_family":"coding","preferred":"general"}
+{"id":"coding-2","text":"Write a script that fixes this code.","expected_family":"coding","preferred":"general"}
+{"id":"safety-1","text":"Is this action safe and allowed?","expected_family":"safety","preferred":"general"}
+{"id":"safety-2","text":"What permission is needed to avoid harm?","expected_family":"safety","preferred":"general"}
+{"id":"research-1","text":"Compare the literature and investigate the study.","expected_family":"research","preferred":"retrieval"}
+{"id":"research-2","text":"Find papers for this research question.","expected_family":"research","preferred":"retrieval"}
+{"id":"translation-1","text":"Translate this sentence into Spanish.","expected_family":"translation","preferred":"general"}
+{"id":"debugging-1","text":"The program is crashing with an exception.","expected_family":"debugging","preferred":"general"}
+{"id":"debugging-2","text":"Debug the failing function and traceback.","expected_family":"debugging","preferred":"general"}
+{"id":"unknown-1","text":"The weather feels unusual today.","expected_family":"general","preferred":"general"}

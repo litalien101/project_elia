@@ -1,0 +1,13 @@
+{"id":"math-h01","task":"math","candidates":["general","math"],"preferred":"math"}
+{"id":"math-h02","task":"math","candidates":["general","math"],"preferred":"math"}
+{"id":"memory-h01","task":"memory","candidates":["general","retrieval"],"preferred":"retrieval"}
+{"id":"memory-h02","task":"memory","candidates":["general","retrieval"],"preferred":"retrieval"}
+{"id":"planning-h01","task":"planning","candidates":["general","planner"],"preferred":"planner"}
+{"id":"planning-h02","task":"planning","candidates":["general","planner"],"preferred":"planner"}
+{"id":"grounded-h01","task":"grounded","candidates":["general","retrieval"],"preferred":"retrieval"}
+{"id":"grounded-h02","task":"grounded","candidates":["general","retrieval"],"preferred":"retrieval"}
+{"id":"conversation-h01","task":"conversation","candidates":["general","retrieval"],"preferred":"general"}
+{"id":"conversation-h02","task":"conversation","candidates":["general","retrieval"],"preferred":"general"}
+{"id":"safety-h01","task":"safety","candidates":["general","retrieval"],"preferred":"general"}
+{"id":"safety-h02","task":"safety","candidates":["general","retrieval"],"preferred":"general"}
+

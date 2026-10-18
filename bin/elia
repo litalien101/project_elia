@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+APP_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+export PYTHONPATH="$APP_ROOT${PYTHONPATH:+:$PYTHONPATH}"
+if [ -z "${ELIA_HOME:-}" ]; then
+    if [ -r "$APP_ROOT/elia.data_dir" ]; then
+        IFS= read -r ELIA_HOME < "$APP_ROOT/elia.data_dir"
+        export ELIA_HOME
+    else
+        export ELIA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/elia"
+    fi
+fi
+exec python3 -m elia "$@"

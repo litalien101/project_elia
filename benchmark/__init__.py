@@ -1,0 +1,1 @@
+"""Synthetic ELIA capability baseline."""
