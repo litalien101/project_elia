@@ -71,3 +71,40 @@ archive, baseline hash, release name, and build record pin the experiment to
 that upstream release. The candidate source is that baseline plus the
 20-line GET_ROWS lifetime patch; its SHA-256 is
 `5e7d03e404d21ef476c769e12b8fd4264aa0719ffad7ecdcb8df0569e0f32936`.
+
+## Representative workload gate (2026-10-18)
+
+A broader isolated gate used the pinned `b11687` / `c804754` source lineage,
+`Qwen3-30B-A3B-Q2_K.gguf`, two CPU threads, context 256, deterministic
+sampling (`temperature 0`, seed 42), and a 4,000 MiB MoE cache. The candidate
+binary was run with batch 1 and batch 4 controls; the live ELIA service was not
+used or restarted.
+
+- Sparse-memory prompt, candidate cache at batch 1: completed with exit code 0;
+  total time 42,300.35 ms.
+- Route-count prompt, candidate cache at batch 4: completed with exit code 0;
+  total time 12,082.60 ms.
+- Two-bullets prompt, candidate cache at batch 4: failed with
+  `GGML_ASSERT(i01 >= 0 && i01 < ne01)` at `ggml/src/ggml-cpu/ops.cpp:5434`.
+  The process was stopped after the assertion repeated and did not produce a
+  valid completion.
+- Matching full-residency control with the same two-bullets prompt and batch 4:
+  completed with exit code 0 in 6,823.99 ms.
+
+The matching control separates this result from a general workload or model
+failure: the 4,000 MiB candidate passes the two smaller controls but is not
+robust for this representative prompt. The GET_ROWS lifetime candidate is
+therefore not deployment-ready. The next investigation should trace the
+expert-index bounds failure under batch-4 cache residency, then rerun this
+same control matrix after any source change.
+
+Captured logs are retained in
+`/srv/elia_ai/data/.elia-weight-residency-20261017/`:
+
+- `representative2-sparse-memory-C4000-B1-20261018.log`
+- `representative2-route-count-C4000-B4-20261018.log`
+- `representative2-two-bullets-C4000-B4-20261018.log`
+- `representative3-two-bullets-C0-B4-20261018.log`
+
+No production source, service configuration, deployed binary, or running
+service was changed by this gate.
