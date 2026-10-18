@@ -746,3 +746,14 @@ The review's main technical recommendations remain active: fix route-ID
 correctness, pass C0/C1 equivalence, package source and reproducibility evidence,
 then implement and measure the first expert sketch. No production source or
 service state changed.
+
+## Targeted slot-map retention rejected (2026-10-18 00:55 UTC)
+
+A narrow scheduler experiment marked only forced slot-map copies as graph
+outputs, attempting to prevent allocator aliasing without retaining all
+`ffn_moe_slots` outputs. The isolated build completed, but the exact C1 control
+failed in the CPU `GET_ROWS` kernel with an out-of-range route ID assertion.
+The change was rejected and the clean isolated source/binary were restored.
+This shows that extending map-copy lifetime alone is insufficient; the route-ID
+tensor itself must be made non-aliasing and preserved through its consuming
+`MUL_MAT_ID` operations.
