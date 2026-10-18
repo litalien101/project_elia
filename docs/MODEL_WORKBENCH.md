@@ -88,3 +88,10 @@ two-core host this preserved exact synthetic output and reduced a 657-token
 prefill from 102.612 seconds at batch 128/ubatch 32 to 79.446 seconds. Keep
 these values subject to the host memory check; lowering them remains an
 explicit fallback if a different context or model does not fit.
+
+The launcher also exposes `--no-cont-batching` and `--poll-batch {0,1}` as
+opt-in scheduling probes. On the current two-core host they did not improve a
+short exact request: baseline was 5.719/5.697 seconds for two turns, while the
+probe was 5.738/5.693 seconds. Both returned the exact marker and reused 27
+cached tokens. These flags remain diagnostic options for future hardware and
+are not the default.
