@@ -155,3 +155,14 @@ bounded run, so it is rejected as an operational fix. The captured run is
 `representative7-two-bullets-C4000-B4-route-id-output-20261018.log`. The next
 fix must separate the routing-ID lifetime from cache-slot materialization
 without retaining every layers ID tensor for the whole graph.
+
+
+### Narrow force-copy follow-up
+
+A narrower arm called `ggml_backend_sched_set_tensor_force_copy()` for the
+selected-ID tensor at the cache boundary, without marking all layer IDs as
+graph outputs. It still produced the same layer-0 `GET_ROWS` bounds assertion
+under batch 4 and did not complete within the bounded run. This rejects force
+copy alone as the fix. The isolated source was restored to the clean candidate
+hash after the run; the captured log is
+`representative8-two-bullets-C4000-B4-force-copy-id-20261018.log`.
