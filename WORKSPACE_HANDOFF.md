@@ -825,8 +825,29 @@ isolated source now processes the two-token probe in chunks bounded by
 - `common-context-seq-rm-batch-chunk-20261018.patch`
 
 The rebuilt isolated server reached health with `--batch-size 1
---ubatch-size 1` and returned a real `1.5` completion. Batch-1 and batch-4
+--ubatch-size 1`. Its raw `/completion` check returned `1.5` for `3/4 + 25%`,
+but the correct answer is `1`; this is a quality failure. Batch-1 and batch-4
 representative synthetic prompts completed without the earlier startup or
 route-ID assertion. The batch-4 answer still failed the exact two-bullet
 format requirement. The runtime remains isolated; `elia-web.service`, the
 production app tree, and deployed binaries were not changed.
+
+## Isolated quality matrix (2026-10-18)
+
+The rebuilt server was exercised on the two-core, 15 GiB research host with
+the 11.3 GiB Qwen3-30B-A3B Q2 model. In raw `/completion` mode, short
+requests completed and four concurrent requests completed in 51.325 seconds
+without the old startup assertion, but answer quality was poor: the raw
+arithmetic result was `1.5` instead of `1`, the ball-count result was `200`
+instead of `4`, and exact-format/code constraints were not followed. A
+roughly 1,800-token prompt was rejected because the fit planner reduced the
+effective context to 512 tokens.
+
+Using `/v1/chat/completions` with the model chat template improved behavior:
+the two-bullet, ball-count, and Python-expression cases passed, while the
+arithmetic case computed `1` but added explanation and hit the output limit.
+The current evidence supports the chat-template path for further work, but
+not production integration: exact-format reliability, arithmetic brevity,
+context capacity, and throughput still need improvement. Evidence is retained
+under `/srv/elia_ai/data/.elia-weight-residency-20261017/` in the
+`quality-matrix-20261018T0808Z.*` and `chat-quality-20261018T0812Z.*` files.

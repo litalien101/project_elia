@@ -375,9 +375,37 @@ now processes that fixed two-token probe in chunks no larger than
 
 The isolated `llama-server` target rebuilt successfully. With the candidate
 GET_ROWS lifetime patch and a 4,000 MiB MoE cache, a one-slot server reached
-`/health` at logical and physical batch size 1, and a real completion returned
-`1.5`. A batch-1 representative two-bullet request completed without the old
-startup or route-ID assertion. A batch-4 representative two-bullet request
-also completed without an assertion; its answer still failed the exact
-formatting requirement, so stability and answer quality remain separate gates.
+`/health` at logical and physical batch size 1. The raw `/completion` check
+returned `1.5` for `3/4 + 25%`, but the correct answer is `1`, so that result
+is a quality failure. A batch-1 representative two-bullet request completed
+without the old startup or route-ID assertion. A batch-4 representative
+two-bullet request also completed without an assertion; its answer still
+failed the exact formatting requirement, so stability and answer quality
+remain separate gates. No production source, deployed binary, or
+`elia-web.service` was changed.
+### Isolated quality matrix (2026-10-18)
+
+A bounded matrix was run against the rebuilt isolated server using
+`Qwen3-30B-A3B-Q2_K.gguf` on the two-core, 15 GiB research host. With raw
+`/completion`, the server reported health and completed all short requests,
+but the outputs were not reliable: the arithmetic answer was `1.5` instead
+of `1`, the ball-count answer was `200` instead of `4`, and the exact-format
+and code requests did not satisfy their constraints. Four concurrent raw
+requests completed in 51.325 seconds without the old assertion. The
+approximately 1,800-token recall prompt was rejected because the memory-fit
+planner reduced the effective context to 512 tokens. The startup log recorded
+that fit warning; the model still loaded and served requests.
+
+The same isolated binary was then tested through `/v1/chat/completions` with
+its chat template, one slot, and a 512-token context. The instruction,
+ball-count, and Python-expression cases passed their requested outputs
+(`- Blue`, `- 4`; `3`; and `7 ** 2`). The arithmetic case computed `1` but
+added an explanation and hit the 32-token limit. These results show that
+the chat-template path is substantially better for instruction following,
+while exact-format reliability, arithmetic brevity, context capacity, and
+throughput remain open quality gates.
+
+Evidence is retained in the isolated data directory:
+`quality-matrix-20261018T0808Z.json`, `quality-matrix-20261018T0808Z.log`,
+`chat-quality-20261018T0812Z.json`, and `chat-quality-20261018T0812Z.log`.
 No production source, deployed binary, or `elia-web.service` was changed.
