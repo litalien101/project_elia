@@ -792,3 +792,13 @@ emitted a on both sides. Batch-4 C1 retained the 5,523 MiB host context and
 before continuing. Treat this as bounded evidence only. The next gate is to
 review that memory warning and repeat with representative workloads before
 preparing or publishing a production patch.
+
+## Fit-planner warning reviewed (2026-10-18 04:58 UTC)
+
+The batch-4 C1 warning is from common_fit_params: the planner projected
+16,230 MiB against a 15,791 MiB target and could not lower the user-fixed
+256-token context. Re-running with fit disabled still exited 0 and emitted a,
+with 244 hits, 1,240 misses, zero evictions, and the same 5,523 MiB host
+context. The route result is stable, but the memory envelope remains above the
+planner target. Treat this as diagnostic evidence only; keep production
+untouched until the envelope is resolved.
