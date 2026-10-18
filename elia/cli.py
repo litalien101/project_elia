@@ -17,7 +17,7 @@ from .reasoning import ReasoningError, ReasoningStore
 from .review import EvidenceReviewError, adjudicate_evidence
 from .cognitive import CognitiveEngine
 from .inference_plan import InferencePlanner
-from .repository_map import RepositoryMapper, read_bundle
+from .repository_map import RepositoryMapper, read_bundle, select_paths
 
 
 def default_home():
@@ -142,11 +142,16 @@ def make_parser():
     infer_plan = commands.add_parser("infer-plan", help="show the bounded route before optional model inference")
     infer_plan.add_argument("question", help="question text, or - to read up to 4,001 characters from stdin")
     infer_plan.add_argument("--repo-root", help="absolute repository root to map for codebase questions")
-    infer_plan.add_argument("--repo-path", action="append", default=[], help="explicit relative source path to include; repeat as needed")
+    infer_plan.add_argument("--repo-path", action="append", default=None, help="explicit relative source path to include; repeat as needed")
 
     repo_map = commands.add_parser("repo-map", help="build a fast, read-only metadata map of an explicit repository")
     repo_map.add_argument("root", help="absolute repository root")
     repo_map.add_argument("--max-files", type=int, default=20000)
+
+    repo_select = commands.add_parser("repo-select", help="rank safe source paths for a repository question")
+    repo_select.add_argument("root", help="absolute repository root")
+    repo_select.add_argument("question", help="question to use for metadata-only ranking")
+    repo_select.add_argument("--max-paths", type=int, default=8)
 
     repo_bundle = commands.add_parser("repo-bundle", help="read an explicit bounded UTF-8 source bundle")
     repo_bundle.add_argument("root", help="absolute repository root")
@@ -298,6 +303,11 @@ def run(args):
         return 0
     if args.command == "repo-map":
         result = RepositoryMapper(args.root, max_files=args.max_files).build()
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    if args.command == "repo-select":
+        mapped = RepositoryMapper(args.root).build()
+        result = select_paths(mapped, args.question, max_paths=args.max_paths)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     if args.command == "repo-bundle":

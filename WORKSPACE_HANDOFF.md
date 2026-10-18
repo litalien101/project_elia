@@ -919,37 +919,46 @@ integration must preserve canonical prompt serialization because changing the
 prefix invalidates the affected cache suffix. Evidence is retained in
 `prefix-cache-20261018T0850Z.json` and `.log` under the isolated data path.
 
-## Deterministic-first inference planner and repository map (2026-10-18 10:15 UTC)
+## Deterministic-first inference planner and bounded repository selection (2026-10-18 11:31 UTC)
 
-The next inference design slice is implemented in the remote source at
-`/srv/elia_ai/app`:
+The repository-understanding slice is now complete in the remote source at
+`/srv/elia_ai/app` and remains separate from production `elia-web.service`:
 
 - `elia/repository_map.py` provides `RepositoryMap.v1`, a read-only,
   metadata-first inventory for an explicit absolute repository root. It records
-  components, language counts, authority candidates, file stat fingerprints,
-  skipped generated/dependency directories, and scan truncation/errors. It
-  reads only small authority-file prefixes.
-  Historical `.pre-`, `.bak`, and similar artifacts are counted and kept in
-  the map but excluded from the current model file index to reduce confusion.
-- `read_bundle()` provides `RepositoryBundle.v1` for explicitly named relative
-  UTF-8 files. It rejects symlinks, path traversal, oversized files, and total
-  context overflow instead of silently truncating source.
+  components, languages, authority candidates, file fingerprints, skipped
+  generated/dependency directories, sensitive-path flags, and scan limits.
+  Historical `.pre-`, `.bak-`, and similar artifacts remain visible in the
+  map but are excluded from model-facing current-file candidates.
+- `RepositorySelection.v1` ranks current, non-sensitive files from question
+  path terms, authority priority, and file size. It enforces both a per-file
+  limit and an aggregate character budget, and reports skipped categories,
+  selected size, candidate paths, and whether scanning was complete. It reads
+  metadata only; source contents are read only after selection.
+- `read_bundle()` provides `RepositoryBundle.v1` for the selected or explicitly
+  named relative UTF-8 files. It rejects symlinks, path traversal, sensitive
+  paths, oversized files, and total context overflow instead of silently
+  truncating source.
 - `elia/inference_plan.py` provides `InferencePlan.v1`. Supported math and
   explicit predicate queries remain deterministic. Lexical memory remains
-  source-linked. Unresolved language and scoped repository questions produce a
-  target-model request with separate canonical context and question envelopes.
-- `elia/cli.py` exposes `repo-map`, `repo-bundle`, and `infer-plan`. The
-  existing `think` command remains unchanged.
+  source-linked. Repository questions automatically select a bounded bundle,
+  then produce a target-model request with separate canonical context and
+  question envelopes. The model-facing selection envelope is compact; the
+  complete selection remains in the inspectable plan.
+- `elia/cli.py` exposes `repo-map`, `repo-select`, `repo-bundle`, and
+  `infer-plan`. The existing `think` command remains unchanged.
 
-This is the foundation for fast whole-repository understanding: map once,
-select a small source bundle, then reuse the stable context prefix through one
-owner-scoped `ModelSession`. It does not yet parse every language, automatically
-select source files, edit files, run commands, or claim semantic understanding
-of an entire repository. Those are the next bounded reader and evaluation
-steps. Production `elia-web.service` was not changed or restarted.
+On the live 554-file app tree, the metadata map took 0.11 seconds in the
+previous probe; the current map records 160 current files and 393 historical
+backups. The real repository question selected eight safe files totaling 5,390
+bytes, produced an 11,544-character model context, and reached
+`target_model_authority`/`model_required` without exceeding the 12,000-character
+planner budget. A synthetic repository probe selected the expected authority,
+source, and documentation paths, excluded one historical backup, rejected a
+`.env` bundle, and honored its aggregate budget. No production service was
+changed or restarted.
 
-Verification actually run: `python3 -m py_compile` on the new and modified
-Python modules; `git diff --check`; synthetic repository probe confirming
-ignored `.git`/`build`, `RepositoryBundle.v1`, deterministic math routing,
-repository target-model planning, and unchanged existing `think` routing.
-A metadata map of the 550-file ELIA app tree completed in 0.11 seconds; 160 current files were exposed to the model index while 389 historical backup files were recorded but omitted from that index.
+This remains a mapping, selection, and planning foundation. It does not parse
+every language, build a dependency graph, apply patches, run commands, or claim
+semantic understanding of an entire repository. The next step is supervised
+ModelSession integration and broader quality/latency measurement.

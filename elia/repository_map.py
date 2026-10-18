@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 
 
@@ -36,6 +37,33 @@ def _artifact_class(relative):
     if name.endswith((".pyc", ".pyo", ".o", ".obj")):
         return "generated_artifact"
     return "current"
+
+
+SENSITIVE_BASENAMES = frozenset((
+    ".env", ".env.local", ".env.production", "credentials", "secrets",
+    "id_rsa", "id_ed25519", "server.key", "private.key",
+))
+SENSITIVE_SUFFIXES = frozenset((".pem", ".key", ".p12", ".pfx", ".kdbx"))
+SELECTOR_STOP_WORDS = frozenset((
+    "a", "an", "and", "are", "be", "by", "can", "does", "for", "from",
+    "how", "i", "in", "is", "it", "me", "my", "of", "on", "or", "the",
+    "this", "to", "what", "why", "with", "you",
+))
+
+
+def _path_tokens(value):
+    return frozenset(token for token in re.findall(r"[a-z0-9]+", value.lower())
+                     if token not in SELECTOR_STOP_WORDS and len(token) > 1)
+
+
+def _sensitive_risk(relative):
+    path = Path(relative)
+    basename = path.name.lower()
+    if basename in SENSITIVE_BASENAMES or basename.startswith(".env."):
+        return True
+    if path.suffix.lower() in SENSITIVE_SUFFIXES:
+        return True
+    return any(part.lower() in ("secrets", "credentials", "private") for part in path.parts)
 
 
 LANGUAGE_BY_SUFFIX = {
@@ -161,12 +189,13 @@ class RepositoryMapper:
                 relative = self._relative(Path(entry.path))
                 suffix = Path(name).suffix.lower()
                 language = LANGUAGE_BY_SUFFIX.get(suffix, "other")
-                top = relative.split("/", 1)[0]
+                top = relative.split("/", 1)[0] if "/" in relative else "."
                 item = {
                     "path": relative,
                     "bytes": stat.st_size,
                     "language": language,
                     "artifact_class": _artifact_class(relative),
+                    "sensitive_risk": _sensitive_risk(relative),
                     "fingerprint": "{}:{}".format(stat.st_size, getattr(stat, "st_mtime_ns", 0)),
                 }
                 files.append(item)
@@ -188,6 +217,7 @@ class RepositoryMapper:
                 "current_files": sum(item["artifact_class"] == "current" for item in files),
                 "historical_backup_files": sum(item["artifact_class"] == "historical_backup" for item in files),
                 "generated_artifact_files": sum(item["artifact_class"] == "generated_artifact" for item in files),
+                "sensitive_risk_files": sum(item.get("sensitive_risk", False) for item in files),
                 "truncated": truncated,
                 "max_files": self.max_files,
                 "ignored_directories": sorted(self.ignored_dirs),
@@ -207,28 +237,130 @@ class RepositoryMapper:
             return str(path)
 
 
-def prompt_view(repository_map, max_chars=10000, max_paths=256):
+
+
+def select_paths(repository_map, question, max_paths=8, max_file_chars=6000, max_total_chars=24000):
+    """Rank safe current paths using only map metadata and question words."""
+    if not isinstance(repository_map, dict) or repository_map.get("schema") != "RepositoryMap.v1":
+        raise RepositoryMapError("repository_map must be a RepositoryMap.v1 object")
+    if not isinstance(question, str) or not question.strip() or len(question) > 4000:
+        raise RepositoryMapError("selection question must contain 1 to 4,000 characters")
+    if not isinstance(max_paths, int) or not 1 <= max_paths <= 32:
+        raise RepositoryMapError("max_paths must be between 1 and 32")
+    if not isinstance(max_file_chars, int) or not 512 <= max_file_chars <= 50000:
+        raise RepositoryMapError("max_file_chars must be between 512 and 50,000")
+    if not isinstance(max_total_chars, int) or not 1000 <= max_total_chars <= 100000:
+        raise RepositoryMapError("max_total_chars must be between 1,000 and 100,000")
+    terms = _path_tokens(question)
+    priorities = {item.get("path"): item.get("priority", 100)
+                  for item in repository_map.get("authority_candidates", [])}
+    files = repository_map.get("files")
+    if not isinstance(files, list):
+        raise RepositoryMapError("repository map file index is missing")
+    candidates = []
+    skipped = {"historical_backup": 0, "generated_artifact": 0,
+               "sensitive_risk": 0, "oversized": 0, "context_budget": 0}
+    for item in files:
+        if not isinstance(item, dict) or not isinstance(item.get("path"), str):
+            continue
+        artifact_class = item.get("artifact_class", "current")
+        if artifact_class in skipped:
+            skipped[artifact_class] += 1
+            continue
+        if item.get("sensitive_risk", False):
+            skipped["sensitive_risk"] += 1
+            continue
+        if not isinstance(item.get("bytes"), int) or item["bytes"] > max_file_chars:
+            skipped["oversized"] += 1
+            continue
+        path = item["path"]
+        path_terms = _path_tokens(path)
+        overlap = sorted(terms.intersection(path_terms))
+        score = len(overlap) * 10
+        reasons = []
+        if overlap:
+            reasons.append("path terms: " + ", ".join(overlap))
+        if path in priorities:
+            score += max(1, 30 - priorities[path])
+            reasons.append("authority candidate")
+        if path.startswith("docs/") or "/docs/" in path:
+            score += 1
+        if path.endswith(("README.md", "AGENTS.md")):
+            score += 2
+        if not reasons:
+            reasons.append("small current file fallback")
+        candidates.append({"path": path, "score": score, "reasons": reasons,
+                           "bytes": item["bytes"], "language": item.get("language", "other")})
+    candidates.sort(key=lambda item: (-item["score"], item["bytes"], item["path"]))
+    selected = []
+    selected_chars = 0
+    for item in candidates:
+        if len(selected) >= max_paths:
+            break
+        if selected_chars + item["bytes"] > max_total_chars:
+            skipped["context_budget"] += 1
+            continue
+        selected.append(item)
+        selected_chars += item["bytes"]
+    return {
+        "schema": "RepositorySelection.v1",
+        "question": question.strip(),
+        "paths": [item["path"] for item in selected],
+        "selected_chars": selected_chars,
+        "max_total_chars": max_total_chars,
+        "candidates": candidates[:max_paths * 3],
+        "omitted_candidates": max(0, len(candidates) - len(selected)),
+        "skipped": skipped,
+        "selection_complete": not repository_map.get("scan", {}).get("truncated", False),
+        "reason": "Metadata-only ranking; source contents were not used to choose paths.",
+    }
+
+
+def prompt_view(repository_map, max_chars=10000, max_paths=256, max_authorities=8):
     """Return a bounded map view, refusing to hide an oversized authority set."""
     if not isinstance(repository_map, dict) or repository_map.get("schema") != "RepositoryMap.v1":
         raise RepositoryMapError("repository_map must be a RepositoryMap.v1 object")
     if not isinstance(max_chars, int) or not 1000 <= max_chars <= 100000:
         raise RepositoryMapError("max_chars must be between 1,000 and 100,000")
+    if not isinstance(max_paths, int) or not 1 <= max_paths <= 256:
+        raise RepositoryMapError("max_paths must be between 1 and 256")
+    if not isinstance(max_authorities, int) or not 1 <= max_authorities <= 32:
+        raise RepositoryMapError("max_authorities must be between 1 and 32")
     files = repository_map.get("files")
     if not isinstance(files, list):
         raise RepositoryMapError("repository map file index is missing")
-    current_files = [item for item in files if item.get("artifact_class", "current") == "current"]
+    current_files = [item for item in files
+                     if item.get("artifact_class", "current") == "current"
+                     and not item.get("sensitive_risk", False)]
     selected = current_files[:max_paths]
+    authority_candidates = repository_map.get("authority_candidates", [])
+    if not isinstance(authority_candidates, list):
+        raise RepositoryMapError("repository authority index is invalid")
+    compact_authorities = []
+    for item in authority_candidates[:max_authorities]:
+        if not isinstance(item, dict):
+            continue
+        compact_authorities.append({
+            "path": item.get("path"),
+            "role": item.get("role"),
+            "priority": item.get("priority"),
+            "bytes": item.get("bytes"),
+            "sha256": item.get("sha256"),
+            "headings": list(item.get("headings", []))[:4],
+        })
     view = {
         "schema": "RepositoryContext.v1",
         "root_name": repository_map.get("root_name"),
         "scan": repository_map.get("scan"),
         "components": repository_map.get("components"),
         "languages": repository_map.get("languages"),
-        "authority_candidates": repository_map.get("authority_candidates", []),
+        "authority_candidates": compact_authorities,
+        "authority_candidates_omitted": max(0, len(authority_candidates) - len(compact_authorities)),
         "file_index": {
             "paths": [item.get("path") for item in selected],
             "omitted": max(0, len(current_files) - len(selected)),
-            "historical_backup_files_omitted": len(files) - len(current_files),
+            "historical_backup_files_omitted": sum(item.get("artifact_class", "current") == "historical_backup" for item in files),
+            "sensitive_risk_files_omitted": sum(item.get("sensitive_risk", False) for item in files),
             "complete": len(current_files) <= max_paths and not repository_map.get("scan", {}).get("truncated", False),
         },
     }
@@ -267,6 +399,8 @@ def read_bundle(root, paths, max_total_chars=24000, max_file_chars=12000):
         path = root / relative
         if path.is_symlink() or not path.is_file():
             raise RepositoryMapError("bundle path is not a regular non-symlink file: " + relative)
+        if _sensitive_risk(relative):
+            raise RepositoryMapError("bundle path is classified as sensitive and cannot be sent to a model: " + relative)
         try:
             data = path.read_bytes()
         except OSError as exc:

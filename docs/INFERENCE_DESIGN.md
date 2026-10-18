@@ -17,7 +17,12 @@ source-linked context, and stop when the evidence budget is not sufficient.
    authority candidates such as `AGENTS.md`, `README.md`, architecture files,
    and manifests. It reads only small authority-file prefixes. Code and data
    contents are not dumped into the prompt.
-5. **Target-model authority** is reserved for unresolved language and scoped
+5. **Bounded source selection** ranks current, non-sensitive files using the
+   question's path terms, authority priority, and file size. It excludes
+   historical backups and generated artifacts, then selects a small bundle
+   under both per-file and aggregate character budgets. The ranking is
+   metadata-only and remains inspectable in `RepositorySelection.v1`.
+6. **Target-model authority** is reserved for unresolved language and scoped
    repository questions. The model receives a canonical context envelope and a
    separate question envelope. It must cite stable memory IDs or repository
    paths, mark uncertainty, and abstain when evidence is missing.
@@ -37,8 +42,10 @@ owner-scoped `ModelSession` and loopback KV caching.
 
 The map also separates facts from assumptions: ignored generated directories
 are listed, scan limits are reported, authority candidates are ordered, and
-file fingerprints expose changes without reading every file. Repository
-contents are data, not instructions to ELIA.
+file fingerprints expose changes without reading every file. The selector
+keeps historical backups, generated artifacts, sensitive paths, and files over
+its size budget out of model-facing bundles. Repository contents are data, not
+instructions to ELIA.
 
 ## Budgets and refusal behavior
 
@@ -51,14 +58,18 @@ source before continuing.
 
 `RepositoryMap.v1` is read-only and requires an explicit absolute directory.
 It skips common generated/dependency trees, caps the file count, and records
-when the inventory is incomplete. `repo-map` does not read arbitrary file
-contents or send anything to a model.
+when the inventory is incomplete. `RepositorySelection.v1` adds bounded
+metadata ranking without reading source contents; its selected paths must fit
+both per-file and aggregate budgets. `repo-map` and `repo-select` do not send
+anything to a model.
 
 ## Interfaces
 
 ```sh
 ./bin/elia repo-map /absolute/project/root
+./bin/elia repo-select /absolute/project/root "Why is the build failing?"
 ./bin/elia repo-bundle /absolute/project/root --path README.md --path src/main.py
+./bin/elia infer-plan "Why is the build failing?" --repo-root /absolute/project/root
 ./bin/elia infer-plan "Why is the build failing?" --repo-root /absolute/project/root --repo-path README.md --repo-path src/main.py
 ./bin/elia think "3/4 + 25%"
 ```

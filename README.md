@@ -159,7 +159,7 @@ Run `./bin/elia about` for ELIA's implementation-based self-description. The sam
 
 ELIA can store bounded work requests, ask one configured model for a plan, ask another to review it, and record the owner's approve/reject decision. It is proposal-only: it cannot inspect or change files, run commands, or apply plans. See [docs/MODEL_WORKBENCH.md](docs/MODEL_WORKBENCH.md) for setup and limits. Provider profiles are not yet discovered from the VS Code Instance Manager; an authorized OpenAI-compatible endpoint and protected credential environment must be configured separately.
 
-The inference planner adds a read-only `repo-map` command and an `infer-plan` command. It maps an explicitly supplied repository root before optional model use, identifies authority files and components, and refuses to hide oversized evidence. It does not read arbitrary source files, edit a repository, or claim full codebase understanding.
+The inference planner adds read-only `repo-map`, `repo-select`, `repo-bundle`, and `infer-plan` commands. It maps an explicitly supplied repository root, ranks current non-sensitive files from path and authority metadata, reads only a bounded UTF-8 source bundle, and refuses oversized or unsafe evidence instead of silently truncating it. It does not edit a repository, run commands, or claim full codebase understanding.
 
 
 ## CPU-first local reasoning (first slice)
