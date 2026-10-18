@@ -906,3 +906,15 @@ request pays its startup/prefill cost. Keep speculative decoding for a host
 with separate CPU capacity or GPU acceleration. Prioritize persistent prefix
 KV reuse and faster target prefill on the current design. Production remains
 untouched.
+
+## Prefix KV cache reuse measurement (2026-10-18)
+
+A persistent isolated llama-server with `cache_prompt=true` processed a
+396-token first turn in 79.377 seconds. A second turn with the same prefix
+and a new user request took 9.392 seconds and reported 392 cached prompt
+tokens out of 424. Both returned the expected marker without an assertion.
+This is the first measured speed win that preserves the 30B target: keep one
+server process alive and reuse unchanged conversation-prefix KV state. The
+integration must preserve canonical prompt serialization because changing the
+prefix invalidates the affected cache suffix. Evidence is retained in
+`prefix-cache-20261018T0850Z.json` and `.log` under the isolated data path.

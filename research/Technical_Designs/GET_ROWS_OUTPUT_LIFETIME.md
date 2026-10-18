@@ -490,3 +490,19 @@ host. It remains a quality-preserving option for a future host where draft and
 target work can use separate CPU capacity or GPU acceleration. The immediate
 software priorities are persistent prefix KV reuse and faster target prefill;
 no production service or binary was changed.
+### Prefix KV cache reuse measurement (2026-10-18)
+
+A persistent isolated `llama-server` with `cache_prompt=true` was given a
+396-token first turn and then a second turn containing the same conversation
+prefix plus a new user request. The first turn took 79.377 seconds. The second
+turn took 9.392 seconds and reported 392 cached prompt tokens out of 424.
+Both turns returned the expected marker, and the server stopped cleanly without
+an assertion. This is the first measured speed improvement that preserves the
+30B target: keep one server process alive and retain the unchanged prefix KV
+state between turns.
+
+The cache is request-shape sensitive: changing the system prompt or earlier
+conversation bytes invalidates the affected suffix. The runtime integration
+should therefore keep canonical system text and append new turns rather than
+rebuilding equivalent prompts with different serialization. Evidence is
+`prefix-cache-20261018T0850Z.json` and `.log` in the isolated data directory.
