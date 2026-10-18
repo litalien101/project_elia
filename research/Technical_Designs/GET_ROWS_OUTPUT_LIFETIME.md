@@ -300,3 +300,21 @@ The frozen prompts and logs are retained as `quality-Q01-20261018.log` through
 `quality-Q08-20261018.log`, with the run summary in
 `quality-set-20261018-summary.txt`. No private data, production source, or
 live service was accessed or changed.
+
+### Loopback server-protocol integration check (2026-10-18)
+
+The repaired binary was also exercised through its isolated
+OpenAI-compatible `llama-server` endpoint on loopback port 19877, using one
+slot, context 1024, batch 4, two CPU threads, a 256 MiB MoE cache, and
+reasoning disabled. The server reached `/health` successfully, but the first
+chat-completions request crashed in the server worker with the same
+`GGML_ASSERT(i01 >= 0 && i01 < ne01)` bounds failure previously seen in the
+paged route. The server and request processes were then stopped. The retained
+log is `llama-server-quality-20261018.log`.
+
+This is an integration failure, not a production incident: the server was
+bound to loopback, ELIA's live service was not restarted or modified, and no
+private data was sent. The raw `llama-completion` stability passes therefore
+do not establish server-mode safety. The candidate needs a server-mode
+reproduction and fix, or a documented serving constraint, before application
+integration.
