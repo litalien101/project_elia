@@ -473,3 +473,20 @@ but it leaves little headroom for useful KV cache or speculative decoding; a
 64 GiB-or-more host or adequate GPU VRAM is the safer planning envelope. The
 actual candidate must be measured from its GGUF size and startup high-water
 mark before purchase or deployment.
+### Speculative decoding speed probe (2026-10-18)
+
+The existing Qwen1.5-MoE-A2.7B artifact was loaded as a draft beside the
+Qwen3-30B target with `--model-draft`, four draft tokens per step, one slot,
+and a 256-token context. Both models fit in the isolated process and all
+three constrained chat cases stayed correct: arithmetic `1`, the two bullets,
+and `7 ** 2`. On this two-core host, however, speculative decoding did not
+reduce latency: target-only timings were 7.80, 6.54, and 5.44 seconds for
+those cases, while target-plus-draft timings were 16.66, 7.18, and 5.31
+seconds. The draft model competed for the same two CPU cores, and the first
+case also paid draft startup/prefill overhead.
+
+This rules out speculative decoding as a standalone speed fix on the current
+host. It remains a quality-preserving option for a future host where draft and
+target work can use separate CPU capacity or GPU acceleration. The immediate
+software priorities are persistent prefix KV reuse and faster target prefill;
+no production service or binary was changed.

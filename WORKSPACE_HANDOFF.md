@@ -893,3 +893,16 @@ speed path. A 32 GiB CPU host may fit some larger low-bit models only with a
 small active context and little room for a draft model; 64 GiB or more, or
 adequate GPU VRAM, is the safer planning envelope. Candidate size must be
 verified from the actual model file and runtime high-water mark.
+
+## Speculative decoding speed probe (2026-10-18)
+
+The Qwen1.5-MoE-A2.7B artifact was loaded as a draft beside the Qwen3-30B
+target with four draft tokens per step. Both models fit in the isolated
+process and the constrained answers remained correct. On this two-core host
+it was not faster: target-only timings for arithmetic, bullets, and code were
+7.80, 6.54, and 5.44 seconds; target-plus-draft timings were 16.66, 7.18,
+and 5.31 seconds. The draft competes for the same CPU cores, and the first
+request pays its startup/prefill cost. Keep speculative decoding for a host
+with separate CPU capacity or GPU acceleration. Prioritize persistent prefix
+KV reuse and faster target prefill on the current design. Production remains
+untouched.
