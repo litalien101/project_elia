@@ -811,3 +811,22 @@ projecting 14,728 and 14,730 MiB respectively and leaving 1,062 and 1,060 MiB
 free against its 1,024 MiB target. Host memory was 14,727 and 14,729 MiB, with
 zero evictions. This is a candidate isolated cache envelope only; production
 source and service remain unchanged.
+
+## Server batch probe fix (2026-10-18)
+
+The isolated llama.cpp server's batch-1 startup failure was traced with
+`addr2line` to `common_context_can_seq_rm()`: it unconditionally built a
+two-token `common_batch` even when the context batch capacity was one. The
+isolated source now processes the two-token probe in chunks bounded by
+`llama_n_batch(ctx)`. Source backup and patch are retained under
+`/srv/elia_ai/data/.elia-weight-residency-20261017/`:
+
+- `llama-src/common/common.cpp.pre-server-batch-fix-20261018`
+- `common-context-seq-rm-batch-chunk-20261018.patch`
+
+The rebuilt isolated server reached health with `--batch-size 1
+--ubatch-size 1` and returned a real `1.5` completion. Batch-1 and batch-4
+representative synthetic prompts completed without the earlier startup or
+route-ID assertion. The batch-4 answer still failed the exact two-bullet
+format requirement. The runtime remains isolated; `elia-web.service`, the
+production app tree, and deployed binaries were not changed.

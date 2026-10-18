@@ -360,3 +360,24 @@ no request result was obtained and the process was stopped. This is a server
 sub-batching limitation in the current isolated build, not a production
 service change. Batch-1 server mode is therefore not a usable workaround for
 the unresolved server route-ID failure.
+
+### Server batch probe fix (2026-10-18)
+
+The batch-1 server control initially aborted during startup because
+`common_context_can_seq_rm()` always evaluated a two-token capability probe in
+one `common_batch`, while a context configured with `--batch-size 1` can hold
+only one entry. The isolated source at
+`/srv/elia_ai/data/.elia-weight-residency-20261017/llama-src/common/common.cpp`
+now processes that fixed two-token probe in chunks no larger than
+`llama_n_batch(ctx)`. The original source remains at
+`common.cpp.pre-server-batch-fix-20261018`; the reviewable diff is
+`common-context-seq-rm-batch-chunk-20261018.patch`.
+
+The isolated `llama-server` target rebuilt successfully. With the candidate
+GET_ROWS lifetime patch and a 4,000 MiB MoE cache, a one-slot server reached
+`/health` at logical and physical batch size 1, and a real completion returned
+`1.5`. A batch-1 representative two-bullet request completed without the old
+startup or route-ID assertion. A batch-4 representative two-bullet request
+also completed without an assertion; its answer still failed the exact
+formatting requirement, so stability and answer quality remain separate gates.
+No production source, deployed binary, or `elia-web.service` was changed.
