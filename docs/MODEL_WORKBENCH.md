@@ -76,9 +76,15 @@ Example on the isolated host:
 ./bin/elia-local-model-server \\
   --server /srv/elia_ai/data/.elia-weight-residency-20261017/llama-build-cpu-paged-static/bin/llama-server \\
   --model /srv/elia_ai/data/.elia-weight-residency-20261017/Qwen3-30B-A3B-Q2_K.gguf \\
-  --context 2048 --threads 2 --batch 1 --ubatch 1 --parallel 1 \\
+  --context 2048 --threads 2 --batch 512 --ubatch 128 --parallel 1 \\
   --moe-cache-mib 0 --port 19997
 ```
 
 This command is for isolated measurement only. It does not alter
 `elia-web.service`; a separate supervisor or terminal owns its lifecycle.
+
+The measured research default is batch 512 with physical batch 128: on the
+two-core host this preserved exact synthetic output and reduced a 657-token
+prefill from 102.612 seconds at batch 128/ubatch 32 to 79.446 seconds. Keep
+these values subject to the host memory check; lowering them remains an
+explicit fallback if a different context or model does not fit.
