@@ -428,3 +428,36 @@ quality; the 256-token envelope is suitable for short controlled tasks only.
 Evidence is retained as `chat-controls-20261018T0822Z.json` and
 `chat-controls-20261018T0822Z.log` in the isolated data directory.
 Production remains untouched.
+### Quality-preserving speed design (2026-10-18)
+
+The next speed path keeps `Qwen3-30B-A3B-Q2_K.gguf` as the target model and
+keeps its output as the quality authority. It does not replace the target
+with the smaller Qwen1.5 model. The llama.cpp server build already exposes
+speculative decoding (`--model-draft`): a smaller draft model proposes a few
+tokens and the target model verifies them. Accepted tokens still come from
+the target distribution, so this is an acceleration mechanism rather than a
+quality substitution. The draft model must be small enough to fit beside the
+target and KV cache; the current 15 GiB, two-core host is not a suitable
+final host for that combined arrangement.
+
+The design has four cooperating parts:
+
+1. **Target authority.** Keep the 30B quantized model responsible for final
+   token acceptance and all quality evaluations.
+2. **Speculative draft.** Add a small draft model only after a larger-memory
+   or GPU-backed host is available; measure acceptance rate and target tokens
+   per second against target-only decoding.
+3. **Prefix/KV reuse.** Keep the system prompt and unchanged conversation
+   prefix in the KV cache so each turn processes only new tokens. This attacks
+   time to first token without changing the target model.
+4. **Prefill acceleration and admission control.** Use a GPU or a host with
+   substantially more CPU cores for long prompt prefill, keep one long request
+   active on the current two-core host, and avoid four-way contention that
+   reduced decode speed to roughly 1.2--1.8 tokens/sec per request.
+
+The acceptance gate is quality parity on a frozen prompt set: target-only and
+speculative runs must produce the same constrained answers and pass the same
+structured-output checks. Speed is measured separately as time to first token,
+target decode tokens/sec, accepted draft tokens per step, and memory high-water
+mark. No speculative or hardware change is production-ready until those
+measurements are repeatable.

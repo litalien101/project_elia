@@ -865,3 +865,21 @@ and structured response mode for short controlled tasks. It does not solve
 long-context capacity or general quality. Evidence is in
 `chat-controls-20261018T0822Z.json` and `.log` under the isolated data path.
 Production remains untouched.
+
+## Quality-preserving speed design (2026-10-18)
+
+We will keep Qwen3-30B-A3B-Q2_K as the target and preserve its output as the
+quality authority. The speed design is speculative decoding: a smaller draft
+model proposes tokens and llama.cpp's target model verifies them. Accepted
+tokens still come from the target, so the draft is an accelerator rather than
+a quality replacement. The current 15 GiB, two-core host cannot comfortably
+fit target, draft, and useful KV cache together.
+
+The practical sequence is: reuse unchanged conversation prefixes through KV
+caching; use GPU or substantially more CPU cores for long prompt prefill; add
+a small draft model on a larger-memory host; and keep one long request active
+on the current host instead of allowing four-way contention. The frozen quality
+set is the gate: target-only and speculative runs must match constrained
+answers and structured-output checks. Record time to first token, target decode
+speed, accepted draft tokens, and memory high-water mark before considering
+production integration. No production service or binary was changed.
