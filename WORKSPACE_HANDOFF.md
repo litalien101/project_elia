@@ -851,3 +851,17 @@ not production integration: exact-format reliability, arithmetic brevity,
 context capacity, and throughput still need improvement. Evidence is retained
 under `/srv/elia_ai/data/.elia-weight-residency-20261017/` in the
 `quality-matrix-20261018T0808Z.*` and `chat-quality-20261018T0812Z.*` files.
+
+## Chat-template output controls (2026-10-18)
+
+A follow-up isolated run used `/v1/chat/completions` with the model chat
+template, one slot, batch and ubatch 1, and a requested 256-token context.
+The process used 13,319,208 KiB RSS and completed five bounded cases without
+an assertion: exact arithmetic returned `1`; exact bullets returned `- Blue`
+and `- 4`; code returned `7 ** 2`; JSON mode returned `{"answer": 1}`; and
+a small recall case returned `ELIA-ORBIT-7319`. Completion times ranged from
+5.4 to 19.9 seconds. This supports chat-template plus strict output limits
+and structured response mode for short controlled tasks. It does not solve
+long-context capacity or general quality. Evidence is in
+`chat-controls-20261018T0822Z.json` and `.log` under the isolated data path.
+Production remains untouched.

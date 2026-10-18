@@ -409,3 +409,22 @@ Evidence is retained in the isolated data directory:
 `quality-matrix-20261018T0808Z.json`, `quality-matrix-20261018T0808Z.log`,
 `chat-quality-20261018T0812Z.json`, and `chat-quality-20261018T0812Z.log`.
 No production source, deployed binary, or `elia-web.service` was changed.
+### Chat-template output controls (2026-10-18)
+
+A follow-up isolated run used the model's `/v1/chat/completions` endpoint with
+its chat template, one slot, logical and physical batch size 1, a requested
+256-token context, and strict prompts. The process reached health and used
+13,319,208 KiB RSS on the two-core, 15 GiB host. Five bounded cases passed:
+constrained arithmetic returned exactly `1`; two bullets returned exactly
+`- Blue` and `- 4`; code returned exactly `7 ** 2`; JSON mode returned
+`{"answer": 1}`; and a 96-token small recall prompt returned
+`ELIA-ORBIT-7319`. Completion times ranged from 5.4 to 19.9 seconds. No
+assertion or request error occurred.
+
+This is a useful isolated control pattern: use the chat-template endpoint,
+small explicit output limits, and structured response mode where a caller
+needs exact output. It does not solve long-context capacity or general
+quality; the 256-token envelope is suitable for short controlled tasks only.
+Evidence is retained as `chat-controls-20261018T0822Z.json` and
+`chat-controls-20261018T0822Z.log` in the isolated data directory.
+Production remains untouched.
