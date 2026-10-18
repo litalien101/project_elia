@@ -16,6 +16,8 @@ from .workbench import Workbench, WorkbenchError, render as render_work_item
 from .reasoning import ReasoningError, ReasoningStore
 from .review import EvidenceReviewError, adjudicate_evidence
 from .cognitive import CognitiveEngine
+from .inference_plan import InferencePlanner
+from .repository_map import RepositoryMapper, read_bundle
 
 
 def default_home():
@@ -136,6 +138,19 @@ def make_parser():
 
     think = commands.add_parser("think", help="reason offline using math, local rules, or saved evidence")
     think.add_argument("question", help="question text, or - to read up to 4,001 characters from stdin")
+
+    infer_plan = commands.add_parser("infer-plan", help="show the bounded route before optional model inference")
+    infer_plan.add_argument("question", help="question text, or - to read up to 4,001 characters from stdin")
+    infer_plan.add_argument("--repo-root", help="absolute repository root to map for codebase questions")
+    infer_plan.add_argument("--repo-path", action="append", default=[], help="explicit relative source path to include; repeat as needed")
+
+    repo_map = commands.add_parser("repo-map", help="build a fast, read-only metadata map of an explicit repository")
+    repo_map.add_argument("root", help="absolute repository root")
+    repo_map.add_argument("--max-files", type=int, default=20000)
+
+    repo_bundle = commands.add_parser("repo-bundle", help="read an explicit bounded UTF-8 source bundle")
+    repo_bundle.add_argument("root", help="absolute repository root")
+    repo_bundle.add_argument("--path", action="append", required=True, help="relative source path; repeat as needed")
 
     reasoning = commands.add_parser("reason", help="derive and explain conclusions from local facts and rules")
     reason_commands = reasoning.add_subparsers(dest="reason_command", required=True)
@@ -272,6 +287,21 @@ def run(args):
         if len(question) > 4000:
             raise StoreError("Question cannot exceed 4,000 characters.")
         result = CognitiveEngine(home).think(question)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    if args.command == "infer-plan":
+        question = sys.stdin.read(4001) if args.question == "-" else args.question
+        if len(question) > 4000:
+            raise StoreError("Question cannot exceed 4,000 characters.")
+        result = InferencePlanner(home).build(question, repo_root=args.repo_root, repo_paths=args.repo_path)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    if args.command == "repo-map":
+        result = RepositoryMapper(args.root, max_files=args.max_files).build()
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    if args.command == "repo-bundle":
+        result = read_bundle(args.root, args.path)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     if args.command == "reason":

@@ -4,6 +4,7 @@ import re
 from .math_tutor import MathTutorError, solve
 from .reasoning import ReasoningError, ReasoningStore, parse_atom
 from .store import MemoryStore, StoreError
+from .inference_plan import InferencePlanner
 
 
 ATOM_QUERY = re.compile(r"^[a-z][a-z0-9_]*\([^()]*\)$")
@@ -85,6 +86,10 @@ class CognitiveEngine:
         finally:
             memory.close()
         return result
+
+    def plan(self, question, repo_root=None):
+        """Build an inspectable route before optional model inference."""
+        return InferencePlanner(self.home).build(question, repo_root=repo_root)
 
     def think(self, question):
         if not isinstance(question, str) or not question.strip() or len(question) > 4000:

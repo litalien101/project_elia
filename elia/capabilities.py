@@ -10,6 +10,7 @@ CAPABILITIES = (
     "I can aggregate a frozen roster of AI source reviews using exact-quote checks and abstention; unanimous multi-family support can create only a temporary what-if candidate.",
     "I have an experimental audit that checks whether supported rule answers survive withholding individual evidence sources or pairs, within a stated search budget.",
     "I can organize bounded work requests, ask a configured model for a proposed plan, and ask a second configured model to review it. The owner must decide what to do with the proposal.",
+    "I can build a fast, read-only repository map from an explicit root and construct a bounded inference plan that keeps deterministic tools ahead of the target model.",
 )
 LIMITATIONS = (
     "I do not read other apps, conversations, files, or accounts unless a separately authorized connector is built and used.",
@@ -21,6 +22,7 @@ LIMITATIONS = (
     "I do not automatically edit files, run commands, schedule work, or change myself. Workbench approval records the owner's decision but does not apply a plan.",
     "I am not an always-on service and do not have voice input/output.",
     "My model workbench needs owner-configured OpenAI-compatible model profiles. It is not yet paired automatically with the VS Code Instance Manager.",
+    "Repository mapping reads metadata and small authority files only; full source understanding still requires targeted, owner-authorized file reads. A map budget or evidence budget can require narrowing instead of silently dropping context.",
 )
 
 

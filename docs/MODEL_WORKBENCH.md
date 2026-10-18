@@ -37,6 +37,12 @@ Run `./bin/elia about` to see ELIA's current implementation-based capability rec
 
 This optional API workbench is separate from offline `elia think`. `elia think` uses only local math, rules, and memory retrieval. The API workbench is a supervised planning loop, not autonomous self-maintenance or self-learning. File inventories, code changes, automatic scheduling, Instance Manager discovery, and outcome-based learning are not implemented.
 
+## Inference planner and repository map
+
+The separate `InferencePlan.v1` path plans a route before a model call. Exact math and explicit rule queries stay local; lexical memory stays source-linked; unresolved language uses the configured target model. `./bin/elia repo-map /absolute/root` performs a fast metadata-only inventory and reads only small authority-file prefixes. `./bin/elia repo-bundle /absolute/root --path README.md --path src/main.py` reads an explicitly selected UTF-8 source bundle. `./bin/elia infer-plan QUESTION --repo-root /absolute/root --repo-path README.md --repo-path src/main.py` adds the map and selected files to a bounded, canonical model context.
+
+The plan keeps the context envelope separate from the question envelope so one persistent owner-scoped `ModelSession` can prime a repository context once and reuse it. Evidence is never silently truncated. An oversized memory bundle returns `context_scope_required`, and an oversized repository context returns `repository_scope_required`. The map is an index for targeted reads, not a claim that ELIA has understood every source file. See `docs/INFERENCE_DESIGN.md`.
+
 ## Persistent local session contract (research runtime)
 
 For the 30B local target, use one explicit `ModelSession` per owner and

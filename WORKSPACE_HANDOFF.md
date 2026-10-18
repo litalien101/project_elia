@@ -918,3 +918,38 @@ server process alive and reuse unchanged conversation-prefix KV state. The
 integration must preserve canonical prompt serialization because changing the
 prefix invalidates the affected cache suffix. Evidence is retained in
 `prefix-cache-20261018T0850Z.json` and `.log` under the isolated data path.
+
+## Deterministic-first inference planner and repository map (2026-10-18 10:15 UTC)
+
+The next inference design slice is implemented in the remote source at
+`/srv/elia_ai/app`:
+
+- `elia/repository_map.py` provides `RepositoryMap.v1`, a read-only,
+  metadata-first inventory for an explicit absolute repository root. It records
+  components, language counts, authority candidates, file stat fingerprints,
+  skipped generated/dependency directories, and scan truncation/errors. It
+  reads only small authority-file prefixes.
+  Historical `.pre-`, `.bak`, and similar artifacts are counted and kept in
+  the map but excluded from the current model file index to reduce confusion.
+- `read_bundle()` provides `RepositoryBundle.v1` for explicitly named relative
+  UTF-8 files. It rejects symlinks, path traversal, oversized files, and total
+  context overflow instead of silently truncating source.
+- `elia/inference_plan.py` provides `InferencePlan.v1`. Supported math and
+  explicit predicate queries remain deterministic. Lexical memory remains
+  source-linked. Unresolved language and scoped repository questions produce a
+  target-model request with separate canonical context and question envelopes.
+- `elia/cli.py` exposes `repo-map`, `repo-bundle`, and `infer-plan`. The
+  existing `think` command remains unchanged.
+
+This is the foundation for fast whole-repository understanding: map once,
+select a small source bundle, then reuse the stable context prefix through one
+owner-scoped `ModelSession`. It does not yet parse every language, automatically
+select source files, edit files, run commands, or claim semantic understanding
+of an entire repository. Those are the next bounded reader and evaluation
+steps. Production `elia-web.service` was not changed or restarted.
+
+Verification actually run: `python3 -m py_compile` on the new and modified
+Python modules; `git diff --check`; synthetic repository probe confirming
+ignored `.git`/`build`, `RepositoryBundle.v1`, deterministic math routing,
+repository target-model planning, and unchanged existing `think` routing.
+A metadata map of the 550-file ELIA app tree completed in 0.11 seconds; 160 current files were exposed to the model index while 389 historical backup files were recorded but omitted from that index.
