@@ -221,3 +221,22 @@ remain isolated evidence; lower cache budgets, longer contexts, other model
 shapes, and production integration still require separate review. Logs are
 `representative-stress-two-bullets-C4000-B2-restore-20261018.log` and
 `representative-stress-two-bullets-C4000-B8-restore-20261018.log`.
+
+
+### Cache-budget boundary follow-up
+
+The route-ID restoration candidate passed the representative batch-4 prompt at
+these tighter cache budgets, with context 1024 where shown:
+
+- 3,000 MiB, context 256: exit code 0, no assertions, total time 8,796.51 ms;
+- 2,000 MiB, context 256: exit code 0, no assertions, total time 9,068.88 ms;
+- 3,000 MiB, context 512: exit code 0, no assertions, total time 8,734.84 ms;
+- 3,000 MiB, context 1024: exit code 0, no assertions, total time 8,882.94 ms;
+- 1,000 MiB, context 1024: exit code 0, no assertions, total time 9,978.44 ms;
+- 500 MiB, context 1024: exit code 0, no assertions, total time 10,671.54 ms;
+- 256 MiB, context 1024: exit code 0, no assertions, total time 11,102.69 ms.
+
+At 128 MiB and context 1024, the bounded run did not produce a completion or
+a terminal diagnostic before it was stopped. That is an unresolved lower-bound
+case, not a claimed pass or a confirmed crash. The logs are retained under the
+`representative-stress-two-bullets-C*` names in the isolated artifact.
