@@ -1230,3 +1230,30 @@ not broad natural-language evidence. The inference planner's model prompt was
 strengthened to require one JSON object, a string answer, string uncertainty,
 and string-array unsupported claims; malformed output remains model data until
 a caller validates it.
+
+## Held-out three-tier synthetic comparison (2026-10-19 19:43 UTC)
+
+The same Azure candidate profiles were run sequentially against the existing
+30-case frozen synthetic corpus. Each request used the same system prompt,
+`temperature=0`, seed 42, `max_tokens=128`, `cache_prompt=true`, and Qwen
+thinking disabled. The run used no private memory, conversation history,
+active ELIA database, production traffic, or external provider. The private
+report is retained at
+`/srv/elia_ai/data/.elia-tier-comparison-20261019/heldout-results.json` with
+SHA-256
+`5a88d5bb611a05b6a9015b063d3c46aa7c26575553dd1c67f61c7091d9e1e830`.
+
+| Profile | Cases | Mean | Median | P95 | Output errors |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `local-fast` / Qwen3-8B | 30 | 7.664 s | 6.809 s | 12.248 s | 0 |
+| `local-balanced` / Qwen3-14B | 30 | 12.199 s | 11.919 s | 18.948 s | 0 |
+| `local` / Qwen3-30B | 30 | 4.264 s | 4.092 s | 6.110 s | 0 |
+
+All 90 responses were non-empty, stopped normally, and kept reasoning out of
+the returned content. On this CPU workload the resident 30B MoE is both the
+fastest and the most consistent candidate, so it remains the default quality
+path. The 8B and 14B services remain explicit fallbacks for memory pressure or
+future concurrency experiments. This run measured latency and response shape;
+the rubric was not auto-scored, so it does not claim a broad accuracy ranking.
+All three model health endpoints returned HTTP 200 after the run, with no
+service restart or public routing change.
