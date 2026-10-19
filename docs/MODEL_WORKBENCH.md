@@ -125,10 +125,10 @@ runtime. These host-specific results are recorded in `WORKSPACE_HANDOFF.md`.
 
 ## Tiered local model profiles
 
-A supervised host may expose two owner-only loopback profiles: `local-fast`
-for Qwen3-8B on short, low-risk conversational or translation work, and
-`local` for Qwen3-30B quality-sensitive grounded, coding, research, planning,
-and review work. The deterministic math, proof, and source-linked memory
+A supervised host may expose three owner-only loopback profiles: `local-fast`
+for Qwen3-8B on short, low-risk conversational or translation work,
+`local-balanced` for Qwen3-14B general synthesis, and `local` for Qwen3-30B
+quality-sensitive grounded, coding, research, planning, and review work. The deterministic math, proof, and source-linked memory
 routes remain ahead of both profiles. ELIA does not switch the default
 automatically until a matched held-out quality and latency comparison supports
 that policy; callers choose the profile explicitly through the protected model

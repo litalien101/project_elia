@@ -1188,3 +1188,21 @@ value was copied into source or documentation. This creates an explicit
 speed/quality choice but does not yet claim a latency or answer-quality win;
 that requires a matched comparison. Lightsail production, DNS, and public
 Azure ingress remain unchanged.
+
+## Azure balanced-model candidate (2026-10-19 19:23 UTC)
+
+The existing owner-authorized `Qwen3-14B-Q4_K_M.gguf` benchmark artifact was
+staged on Azure at `/srv/elia_ai/data/.elia-balanced-model` with SHA-256
+`500a8806e85ee9c83f3ae08420295592451379b4f8cf2d0f41c15dffeb6b81f0`.
+A separate `elia-local-balanced-model.service` now serves it only on
+`127.0.0.1:19999`, with the same two-thread, batch 512/128, one-slot,
+reasoning-off settings and a 12 GiB memory ceiling. The service health route
+returned `{"status":"ok"}`. At inspection, all three model services and the
+web service were active; the balanced process used about 9.7 GiB and Azure
+reported about 14 GiB available. This is a candidate resource observation,
+not a concurrency or latency result.
+
+The candidate profile now exposes `local-fast` (8B), `local-balanced` (14B),
+and `local` (30B). Automatic default switching remains deferred until a
+matched held-out latency and quality comparison. Production and public Azure
+routing remain unchanged.
