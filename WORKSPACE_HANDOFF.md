@@ -1206,3 +1206,27 @@ The candidate profile now exposes `local-fast` (8B), `local-balanced` (14B),
 and `local` (30B). Automatic default switching remains deferred until a
 matched held-out latency and quality comparison. Production and public Azure
 routing remain unchanged.
+
+## Matched three-tier synthetic comparison (2026-10-19 19:26 UTC)
+
+A bounded synthetic comparison ran sequentially on the Azure candidate through
+all three loopback profiles. Each profile received the same synthetic evidence,
+the same two questions, `temperature=0`, `max_tokens=120`,
+`cache_prompt=true`, and Qwen thinking disabled. No private memory, production
+traffic, or external provider was used. The report is retained privately at
+`/srv/elia_ai/data/.elia-tier-comparison-20261019/report.json` with SHA-256
+`7c1e8e7b2e8d1777dbe0f71c5952731873d053d43963aa9d99f0f6373fe95bc7`.
+
+| Profile | Warmup | Planned-action answer | Completed-summary | Shape result |
+| --- | ---: | ---: | ---: | --- |
+| `local-fast` / Qwen3-8B | 9.037 s | 8.550 s | 13.707 s | Correct fact; answer array instead of required string |
+| `local-balanced` / Qwen3-14B | 19.613 s | 16.513 s | 18.907 s | Correct fact; answer array and boolean uncertainty |
+| `local` / Qwen3-30B | 8.512 s | 5.520 s | 6.153 s | Correct fact; two bullets in a string and schema-consistent |
+
+The resident 30B MoE was fastest and the most consistent on this cached
+workload, so smaller models are retained as explicit memory/concurrency
+fallbacks rather than becoming the default. This is a two-question diagnostic,
+not broad natural-language evidence. The inference planner's model prompt was
+strengthened to require one JSON object, a string answer, string uncertainty,
+and string-array unsupported claims; malformed output remains model data until
+a caller validates it.
