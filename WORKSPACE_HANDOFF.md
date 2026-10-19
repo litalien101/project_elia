@@ -1337,3 +1337,30 @@ timer is enabled and active, with a deploy hook that reloads Nginx after
 renewal. Nginx configuration validation passed. Lightsail production remains
 running and was not changed. The public page is still the avatar/Thinking
 Graph interface; a conversational chatbox has not been implemented.
+
+## Authenticated chatbox on Azure candidate (2026-10-19 20:29 UTC)
+
+The Azure-backed public ELIA page now includes an owner-authenticated chatbox.
+The authoritative source change is commit `252bc40` (`Add authenticated ELIA
+chatbox`) in `/srv/elia_ai/app`; the same source files are deployed to the
+Azure candidate at `/srv/elia_ai/app` and the candidate `elia-web.service` was
+restarted successfully. The public page remains `https://elia.c3cloud.org/`.
+
+The browser submits the existing `ELIA_WEB_TOKEN` once to `POST /v1/session`.
+The service compares it without logging it, returns a short-lived `Secure`,
+`HttpOnly`, `SameSite=Strict` session cookie, and keeps the session in memory.
+The token is not embedded in HTML or JavaScript, and the conversation is kept
+only in browser memory. `POST /v1/chat` accepts at most 12 bounded messages,
+uses a fixed safety/uncertainty system prompt, and calls the configured
+loopback model profile (`local`, the resident 30B service on Azure). The model
+credential remains in the protected service environment. No tools, actions,
+private memory, or external providers are connected to this chat route.
+
+Observed candidate checks: Python source compilation passed; web service active;
+`/health` reports `chat: true`; unauthenticated chat returns HTTP 401; an
+authenticated synthetic request returned the exact expected smoke token through
+the resident local model; an HTTPS-local reverse-proxy session-cookie smoke
+also returned the expected token without a bearer header. Lightsail received the
+same source and remains a reversible rollback path. The dated pre-chatbox
+backup is `WORKSPACE_HANDOFF.md.pre-chatbox-20261019`; deployed source backups
+are named `*.pre-20261019-chatbox`.
