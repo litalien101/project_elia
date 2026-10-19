@@ -1128,3 +1128,29 @@ This verifies source/runtime compatibility for the fixed synthetic set. It does
 not establish natural-language quality, production concurrency, or a public
 migration. No service was restarted, no private data was copied, and public
 routing remained unchanged.
+
+## Azure full-cutover data migration and ingress preparation (verified 2026-10-19 18:56 UTC)
+
+The owner authorized the full Azure cutover scope. A dated Lightsail backup was
+created under `/srv/elia_ai/data/.elia-migration-20261019` with owner-only
+permissions. The documented JSON export was created and preview-validated; the
+SQLite backups were made with the Python SQLite backup API while production
+remained online. The Lightsail environment file, bearer token, certificates,
+model weights, and conversation credentials were not copied.
+
+The export and database backups were transferred over strict host-key-verified
+SSH to the Azure candidate. The memory export was restored into the candidate's
+empty store, and the reasoning and workbench stores were restored from their
+backups. Numeric metadata matches the source: 3 memories, 4 source events, 2
+facts, 1 rule, 1 reasoning trace, and 0 work items. Candidate ThinkingGraph
+metadata reports `ThinkingGraph.v1` with 8 nodes and 8 edges. The candidate web
+and model services stayed enabled and healthy, and the candidate Workbench
+reports `local` when its owner-only profile path is supplied.
+
+Nginx was installed on Azure and configured as an HTTP reverse proxy from port
+80 to loopback ELIA on port 8787. Local proxy health returned `status=ok` and
+`nginx -t` passed. External port 80 timed out from the workspace while the
+server listened on `0.0.0.0:80`; UFW is inactive, so an Azure network-security
+inbound rule remains to be added. DNS and TLS were not changed. Lightsail
+remains the production rollback host until the Azure network rule, DNS, and
+certificate gates are completed.
