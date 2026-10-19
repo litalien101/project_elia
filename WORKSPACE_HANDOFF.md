@@ -1012,3 +1012,98 @@ was built with AVX2 and remains the selected runtime.
 
 No production service, deployed binary, model file, or user data was changed.
 `elia-web.service` stayed active throughout the isolated probes.
+
+## Optional supervised resident model service (2026-10-18 14:50 UTC)
+
+The optional Qwen3-30B research adapter is now supervised by systemd from
+`/srv/elia_ai/app/deploy/elia-local-model.service`. The unit is linked as
+`elia-local-model.service`, binds the model server to `127.0.0.1:19997`, and
+uses the known-good AVX2 paged-static binary with the pinned
+`Qwen3-30B-A3B-Q2_K.gguf` artifact. It is loopback-only, serves no public
+socket, and restricts CORS to `localhost`.
+
+Runtime defaults are two threads, batch 512, physical batch 128, one slot,
+2,048-token context, zero MoE cache, Flash Attention `auto`, and reasoning
+`off`. systemd restarts failures, gives the model lower CPU and I/O weight than
+the web service, applies `MemoryHigh=14G` and `MemoryMax=15G`, keeps private
+logs under `/srv/elia_ai/data/.elia-local-model`, and uses no-new-privileges and
+read-only system protections. The existing `elia-web.service` unit and public
+API were not modified.
+
+Observed after installation: the cold first start reached `/health` after
+approximately 81 seconds while mmap pages were faulted in; a subsequent unit
+restart reached health in 12 seconds with the file cache warm. A synthetic
+chat-completions request returned `ELIA-SMOOTH-OK` in 11.890 seconds, and the
+identical repeated request returned it in 1.416 seconds with 34 cached prompt
+tokens. `elia-web.service` remained active and its `/health` response stayed
+`status=ok`. This is a resident local-model endpoint, not yet a production
+web-service route or an automatic action executor; the deterministic ELIA
+routes remain the default.
+
+The unit is intended to make the measured quality-capable model available for
+the next supervised ModelSession integration. No credentials, private memory,
+or external provider were added, and no public model endpoint was exposed.
+
+## Workbench provider discovery repair (2026-10-18 14:55 UTC)
+
+The runtime audit found that `./bin/elia work providers` called a missing
+`Workbench.profile_names()` method and crashed with `AttributeError`. The
+method now returns sorted configured names and reports `No model profiles
+configured.` when the optional profile file is absent; invalid present files
+still use the existing validation errors.
+
+Observed verification: the no-config command prints `No model profiles
+configured.`; a temporary mode-600 loopback profile listed `local`; a live
+`ModelSession` request through the resident model returned
+`ELIA-SESSION-OK`; and two `ModelInferenceRequest.v1` calls returned
+`ELIA-REQUEST-OK` with the second call reusing the same context
+(`context_primed=false`). The temporary profile and workbench store were
+removed. `elia-web.service` and its public API were unchanged.
+
+## Candidate Azure deployment and empty-store portability fix (verified 2026-10-18 16:14 UTC)
+
+The owner supplied a separate Azure VM (`elia2`, `4.227.179.93`) as a
+candidate ELIA host. Its previously blank 220 GB NVMe disk is now mounted at
+`/srv/elia_ai/data`; the authoritative source was copied to
+`/srv/elia_ai/app` without private Lightsail runtime data, credentials, or
+conversation databases. The current Lightsail services remain the rollback
+and authoritative production instance.
+
+The candidate runs enabled system services `elia-web.service` and
+`elia-local-model.service`, both bound to loopback. The resident Qwen3-30B-
+A3B-Q2_K service uses the pinned llama.cpp b11687 CPU runtime, two threads,
+2,048-token context, one slot, reasoning off, and bounded 24 GiB/28 GiB
+`MemoryHigh`/`MemoryMax` controls. A candidate-only bearer token protects the
+avatar-intent POST route; it was generated on the candidate and is not stored
+in this handoff. Candidate `/health`, authenticated avatar intent (safe-stop
+when reasoning is not certified), and a live model chat all returned expected
+responses.
+
+The first candidate empty-store request exposed a portability bug in
+`web_service.py`: `trace_count` was only initialized when a reasoning database
+existed, so `/v1/thinking/snapshot` raised `UnboundLocalError` on a new empty
+host. The authoritative source now initializes `trace_count=0` before that
+optional database check; the pre-edit file is preserved as
+`web_service.py.pre-empty-store-20261018.bak`. The corrected file is deployed
+on the candidate, where the thinking snapshot now returns `ThinkingGraph.v1`
+with zeroed runtime counts. This fix changes no private data and does not
+change the Lightsail data store.
+
+## Candidate Azure Workbench local-model session (verified 2026-10-19 00:53 UTC)
+
+The candidate Workbench is connected to the resident loopback model without an
+external provider. Its owner-only profile is stored at
+`/srv/elia_ai/data/.elia-model-profiles.json` with mode `0600`; the candidate
+web environment points `ELIA_MODEL_PROFILES` at that file and supplies the
+required local credential variable without storing a provider secret in the
+profile. The profile targets the loopback OpenAI-compatible endpoint on
+`127.0.0.1:19997` and the resident Qwen3-30B-A3B-Q2_K model.
+
+With the candidate model and web services enabled and active,
+`./bin/elia work providers` reported `local`. A synthetic owner-scoped
+`ModelSession` executed two `ModelInferenceRequest.v1` requests and returned
+`ELIA-SESSION-CANDIDATE-OK` followed by `ELIA-REQUEST-CANDIDATE-OK`. The first
+request primed the context (`context_primed=true`); the second reused it
+(`context_primed=false`). Model `/health` and web `/health` both returned OK.
+The profile and session checks used only synthetic prompts; no private memory,
+external provider, or public listener was added.

@@ -61,7 +61,7 @@ def reasoning_trace(query):
   return {"schema":"ReasoningTrace.v1","status":"unavailable","reason":"recorded_trace_store_unavailable","queryHash":query_hash,"redaction":"structural_only","startedAt":started}
 
 def runtime_projection():
- memory_count=0; source_count=0; fact_count=0; rule_count=0
+ memory_count=0; source_count=0; fact_count=0; rule_count=0; trace_count=0
  try:
   db=sqlite3.connect("/srv/elia_ai/data/elia.sqlite3",timeout=1)
   memory_count=int(db.execute("SELECT count(*) FROM memories").fetchone()[0])

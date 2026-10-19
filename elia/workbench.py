@@ -116,6 +116,13 @@ class Workbench:
             raise WorkbenchError("Model profile configuration must contain a profiles object.")
         return profiles
 
+    def profile_names(self):
+        """Return configured profile names, or none when setup is absent."""
+        path = Path(os.environ.get("ELIA_MODEL_PROFILES", "~/.config/elia/model-profiles.json")).expanduser()
+        if not path.exists():
+            return []
+        return sorted(self.profiles())
+
     def profile(self, name):
         if not isinstance(name, str) or not re.fullmatch(r"[\w.-]{1,64}", name):
             raise WorkbenchError("Invalid model profile name.")

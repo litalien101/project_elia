@@ -1,0 +1,54 @@
+[Unit]
+Description=ELIA optional resident local model (loopback research adapter)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ec2-user
+Group=ec2-user
+WorkingDirectory=/srv/elia_ai/app
+ExecStart=/srv/elia_ai/data/.elia-weight-residency-20261017/llama-build-cpu-paged-static/bin/llama-server \
+  --model /srv/elia_ai/data/.elia-weight-residency-20261017/Qwen3-30B-A3B-Q2_K.gguf \
+  --ctx-size 2048 \
+  --threads 2 \
+  --threads-batch 2 \
+  --batch-size 512 \
+  --ubatch-size 128 \
+  --parallel 1 \
+  --moe-cache-mib 0 \
+  --flash-attn auto \
+  --reasoning off \
+  --host 127.0.0.1 \
+  --port 19997 \
+  --no-ui \
+  --cors-origins localhost \
+  --timeout 180 \
+  --log-file /srv/elia_ai/data/.elia-local-model/llama-server.log \
+  --log-verbosity 2
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=1800
+TimeoutStopSec=30
+Nice=10
+CPUWeight=50
+IOWeight=50
+MemoryHigh=14G
+MemoryMax=15G
+TasksMax=128
+LimitNOFILE=4096
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/srv/elia_ai/data/.elia-local-model
+
+[Install]
+WantedBy=multi-user.target
