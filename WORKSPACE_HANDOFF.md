@@ -1324,3 +1324,16 @@ All model health endpoints returned HTTP 200 after the probe. The host still
 reported about 13 GiB available, and no service restarted. This is a bounded
 two-request queueing observation, not a capacity limit; it supports retaining
 30B as the default and does not justify automatic routing yet.
+
+## Azure public HTTPS activation (2026-10-19 20:23 UTC)
+
+After the owner opened Azure ingress and updated DNS, the candidate origin was
+secured with a Let's Encrypt certificate for `elia.c3cloud.org`. Nginx now
+redirects HTTP to HTTPS and proxies HTTPS to the loopback ELIA web service.
+Public `https://elia.c3cloud.org/` returned HTTP 200 through Cloudflare, and
+`/health` returned `{"status":"ok","service":"elia","avatar_intents":true}`.
+The origin certificate is valid through 2027-01-17; the certificate renewal
+timer is enabled and active, with a deploy hook that reloads Nginx after
+renewal. Nginx configuration validation passed. Lightsail production remains
+running and was not changed. The public page is still the avatar/Thinking
+Graph interface; a conversational chatbox has not been implemented.
