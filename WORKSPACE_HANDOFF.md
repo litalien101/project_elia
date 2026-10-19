@@ -1257,3 +1257,32 @@ future concurrency experiments. This run measured latency and response shape;
 the rubric was not auto-scored, so it does not claim a broad accuracy ranking.
 All three model health endpoints returned HTTP 200 after the run, with no
 service restart or public routing change.
+
+## Manual rubric review and ELIA contract probe (2026-10-19 19:53 UTC)
+
+A single-agent manual review scored the frozen rubric outputs per case at 0,
+1, or 2 points. The owner-only review artifact is stored at
+`/srv/elia_ai/data/.elia-tier-comparison-20261019/manual-review.json` with
+SHA-256
+`9338afb0e6f0f25bc3146df4e455acb4b46c4561e6b645b5e5605cb54ef3d895`.
+
+| Profile | Manual score | Main observed misses |
+| --- | ---: | --- |
+| `local-fast` / Qwen3-8B | 57/60 (95.0%) | One strict `NO` prefix case; one summary omitted a planned return step |
+| `local-balanced` / Qwen3-14B | 57/60 (95.0%) | One invalid intermediate rule inference; one summary-format miss; one abstention omitted numeric values |
+| `local` / Qwen3-30B | 54/60 (90.0%) | One strict `NO` prefix case plus three smaller format/detail misses |
+
+This is a narrow, single-evaluator synthetic review and is not a broad
+accuracy ranking. To check the strengthened production-shaped prompt, each
+tier then received the current `InferencePlanner` JSON contract with synthetic
+evidence. All three returned parseable objects with the required string and
+array types; the private probe is at
+`/srv/elia_ai/data/.elia-tier-comparison-20261019/contract-probe.json` with
+SHA-256
+`8d36e926701fc8456115741d878d03d08884a80814fae29ff50514c9715849c7`.
+
+The prompt tightening is working for the ELIA contract, so no automatic tier
+switch is justified from this corpus. Keep 30B as the default quality path;
+retain 8B and 14B as explicit fallbacks. A future improvement should add
+caller-side schema validation with one bounded retry before any task-family
+routing experiment.
