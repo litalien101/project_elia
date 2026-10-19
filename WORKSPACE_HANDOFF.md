@@ -1154,3 +1154,16 @@ server listened on `0.0.0.0:80`; UFW is inactive, so an Azure network-security
 inbound rule remains to be added. DNS and TLS were not changed. Lightsail
 remains the production rollback host until the Azure network rule, DNS, and
 certificate gates are completed.
+
+## Local Qwen request policy (2026-10-19 19:09 UTC)
+
+The authoritative `elia/workbench.py` now keeps the existing loopback
+`cache_prompt=true` behavior and adds two local-only controls: temperature `0`
+for repeatable responses, and `chat_template_kwargs.enable_thinking=false` for
+Qwen3 model IDs. External HTTPS profiles retain the prior temperature and
+payload shape. This is defense-in-depth for the supervised Qwen3 service,
+whose launcher already uses reasoning off; it does not change deterministic
+math, proof, memory, or repository routes. The change is source-only on
+Lightsail at this point and has not been deployed to the Azure candidate or
+production web service. A reversible ignored pre-edit copy is retained beside
+the source. No tests were run.

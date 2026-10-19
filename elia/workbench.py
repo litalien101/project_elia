@@ -171,7 +171,13 @@ class Workbench:
             "messages": messages,
         }
         if urllib.parse.urlsplit(endpoint).hostname in ("localhost", "127.0.0.1", "::1"):
+            # Keep local answers repeatable while preserving the stable prefix
+            # needed for llama.cpp KV-cache reuse. Qwen3 can otherwise spend
+            # its response budget on hidden reasoning that is not returned.
+            payload["temperature"] = 0.0
             payload["cache_prompt"] = True
+            if "qwen3" in model.lower():
+                payload["chat_template_kwargs"] = {"enable_thinking": False}
         body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
         req = urllib.request.Request(endpoint, body, {"Authorization": "Bearer " + secret, "Content-Type": "application/json"}, method="POST")
         try:
