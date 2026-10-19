@@ -1107,3 +1107,24 @@ request primed the context (`context_primed=true`); the second reused it
 (`context_primed=false`). Model `/health` and web `/health` both returned OK.
 The profile and session checks used only synthetic prompts; no private memory,
 external provider, or public listener was added.
+
+## Azure staging synthetic baseline comparison (verified 2026-10-19 18:50 UTC)
+
+The existing isolated synthetic baselines were run from the authoritative
+source on both Lightsail and the Azure candidate. Each runner creates fresh
+temporary stores and removes them on exit; neither runner reads the configured
+ELIA data directory, calls a model, or uses private memory.
+
+Both hosts returned identical results:
+
+- Deterministic memory/math baseline: 30/30 cases passed (100%); retrieval
+  recall@k and mean reciprocal rank were both 1.0; correction, deletion, math,
+  and unsupported-math rejection cases all passed.
+- Symbolic reasoning baseline: 17/17 cases passed (100%); proof provenance,
+  bounded audits, temporary hypotheses, evidence review, indexed reasoning,
+  selective joins, and canonical answer capping all passed.
+
+This verifies source/runtime compatibility for the fixed synthetic set. It does
+not establish natural-language quality, production concurrency, or a public
+migration. No service was restarted, no private data was copied, and public
+routing remained unchanged.
