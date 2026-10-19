@@ -1305,3 +1305,22 @@ HTTP 200. A synthetic smoke verified exactly two attempts for an invalid-then-
 valid response and safe rejection after two invalid responses. Lightsail
 production was not restarted and no model, profile, credential, or routing
 default changed.
+
+## Candidate two-request concurrency probe (2026-10-19 19:58 UTC)
+
+Two concurrent synthetic requests were sent to each resident loopback tier.
+The private report is stored at
+`/srv/elia_ai/data/.elia-tier-comparison-20261019/concurrency-probe.json`
+with SHA-256
+`4ce4d06b0a86fcc6943cc8b303eac7b805293fd9f13c050bec1699e39a2a0d26`.
+
+| Profile | Pair wall time | Request latencies | Results |
+| --- | ---: | ---: | --- |
+| `local-fast` / Qwen3-8B | 6.256 s | 6.254 / 3.260 s | 2 non-empty normal stops |
+| `local-balanced` / Qwen3-14B | 11.025 s | 7.500 / 11.023 s | 2 non-empty normal stops |
+| `local` / Qwen3-30B | 4.446 s | 4.444 / 2.356 s | 2 non-empty normal stops |
+
+All model health endpoints returned HTTP 200 after the probe. The host still
+reported about 13 GiB available, and no service restarted. This is a bounded
+two-request queueing observation, not a capacity limit; it supports retaining
+30B as the default and does not justify automatic routing yet.
