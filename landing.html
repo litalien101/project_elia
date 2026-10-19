@@ -1,1 +1,51 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b16"><title>ELIA — embodied intelligence</title><link rel="stylesheet" href="/landing.css"></head><body><main class="app"><header><div class="brand"><span class="mark">E</span><span><b>ELIA</b><small>embodied intelligence</small></span></div><a class="health" href="/health">● system online</a></header><section class="hero"><div class="copy"><p class="eyebrow">PROOF-CARRYING PRESENCE</p><h1>Intelligence<br><em>in motion.</em></h1><p class="lede">A reasoning companion that makes its evidence and boundaries visible through movement.</p><div class="actions"><button id="demo" class="primary">Demonstrate a verified intent</button><button id="pause" class="secondary" aria-pressed="false">Pause motion</button></div><p class="hint">No audio. No private memory is shown. Every gesture is bounded by a safety state.</p></div><div class="stage"><canvas id="avatar" aria-label="Interactive ELIA avatar. Drag to orbit; use the mouse wheel to zoom." role="img"></canvas><div id="thought-inspector" class="thought-inspector" hidden></div><div class="zoom" aria-label="Avatar view controls"><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-level">100%</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="inspect" class="inspect" aria-pressed="false">Inspect internals</button></div><div id="node-label" class="node-label" hidden></div><div id="internals" class="internals" hidden><b>ELIA / evidence surface</b><span>Reasoning core → proof envelope → safe transition</span><span>Visible: state, evidence depth, uncertainty boundary</span><span>Private memory and credentials stay outside this view.</span></div><div class="state-card" aria-live="polite"><div class="state-top"><span id="state-dot"></span><span id="state-name">THINKING GRAPH</span><span class="badge">DEMO</span></div><strong id="state-action">Inspectable cognitive systems</strong><p id="state-detail">Select a node to inspect structured ELIA state.</p><div class="proof"><span>evidence surface</span><span id="proof-depth">depth 03 · bounded</span></div></div></div></section><footer><span>Protected avatar-intent boundary</span><span>v1 · <a href="/health">health</a></span></footer></main><script src="/vendor/three.min.js"></script><script src="/avatar.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b16">
+  <title>ELIA — embodied intelligence</title>
+  <link rel="stylesheet" href="/landing.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand"><span class="mark">E</span><span><b>ELIA</b><small>embodied intelligence</small></span></div>
+      <a class="health" href="/health">● system online</a>
+    </header>
+    <section class="hero">
+      <div class="copy">
+        <p class="eyebrow">PROOF-CARRYING PRESENCE</p>
+        <h1>Intelligence<br><em>in motion.</em></h1>
+        <p class="lede">A reasoning companion that makes its evidence and boundaries visible through movement.</p>
+        <div class="actions"><button id="demo" class="primary">Demonstrate a verified intent</button><button id="pause" class="secondary" aria-pressed="false">Pause motion</button></div>
+        <p class="hint">No audio. No private memory is shown. Every gesture is bounded by a safety state.</p>
+      </div>
+      <div class="stage">
+        <canvas id="avatar" aria-label="Interactive ELIA avatar. Drag to orbit; use the mouse wheel to zoom." role="img"></canvas>
+        <div id="thought-inspector" class="thought-inspector" hidden></div>
+        <div class="zoom" aria-label="Avatar view controls"><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-level">100%</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="inspect" class="inspect" aria-pressed="false">Inspect internals</button></div>
+        <div id="node-label" class="node-label" hidden></div>
+        <div id="internals" class="internals" hidden><b>ELIA / evidence surface</b><span>Reasoning core → proof envelope → safe transition</span><span>Visible: state, evidence depth, uncertainty boundary</span><span>Private memory and credentials stay outside this view.</span></div>
+        <div class="state-card" aria-live="polite"><div class="state-top"><span id="state-dot"></span><span id="state-name">THINKING GRAPH</span><span class="badge">DEMO</span></div><strong id="state-action">Inspectable cognitive systems</strong><p id="state-detail">Select a node to inspect structured ELIA state.</p><div class="proof"><span>evidence surface</span><span id="proof-depth">depth 03 · bounded</span></div></div>
+      </div>
+    </section>
+    <section id="chat-panel" class="chat-panel" aria-label="Talk to ELIA">
+      <div class="chat-heading"><div><span class="eyebrow">PRIVATE CHAT</span><h2>Talk to ELIA</h2></div><span id="chat-status" class="chat-status">locked</span></div>
+      <div id="chat-login-view">
+        <p class="chat-help">Enter the ELIA access token to open a temporary browser session. It is never saved in this page.</p>
+        <form id="chat-login-form" class="chat-login"><label for="chat-token">Access token</label><input id="chat-token" name="token" type="password" autocomplete="current-password" required><button class="primary" type="submit">Unlock chat</button></form>
+      </div>
+      <div id="chat-view" hidden>
+        <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+        <form id="chat-form" class="chat-compose"><textarea id="chat-input" rows="2" maxlength="4000" placeholder="Ask ELIA something…" required></textarea><div class="chat-compose-row"><span>Local session · no transcript saved</span><button class="primary" type="submit">Send</button></div></form>
+        <button id="chat-clear" class="chat-clear" type="button">Clear conversation</button>
+      </div>
+    </section>
+    <footer><span>Protected avatar-intent boundary</span><span>v1 · <a href="/health">health</a></span></footer>
+  </main>
+  <script src="/vendor/three.min.js"></script>
+  <script src="/avatar.js"></script>
+  <script src="/chat.js"></script>
+</body>
+</html>
