@@ -1286,3 +1286,22 @@ switch is justified from this corpus. Keep 30B as the default quality path;
 retain 8B and 14B as explicit fallbacks. A future improvement should add
 caller-side schema validation with one bounded retry before any task-family
 routing experiment.
+
+## Bounded structured-output retry (2026-10-19 19:57 UTC)
+
+The authoritative source now validates planner and reviewer JSON at the
+Workbench caller and retries a format failure once with a correction prompt.
+If the second response is still invalid, ELIA rejects it and saves no reviewed
+work item. The change is in source commit `3ffbfca`; the Workbench guide was
+updated in `fa6a76d`.
+
+The candidate copy of `elia/workbench.py` matches the source at SHA-256
+`73c09e19af5bc255672e7c836362e1ad9700c887d925d2bd9fd21ffce34e8c7e`, with a
+reversible pre-edit copy at
+`elia/workbench.py.pre-json-retry-20261019` (SHA-256
+`1582d1f1a5470c2eb6e9a67e35b2ae16e2a869a80bac4c2da4fd1c584654b1ff`). The
+candidate web service was restarted; model and web health endpoints returned
+HTTP 200. A synthetic smoke verified exactly two attempts for an invalid-then-
+valid response and safe rejection after two invalid responses. Lightsail
+production was not restarted and no model, profile, credential, or routing
+default changed.
