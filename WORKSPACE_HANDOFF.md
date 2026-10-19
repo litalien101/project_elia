@@ -1167,3 +1167,24 @@ math, proof, memory, or repository routes. The change is source-only on
 Lightsail at this point and has not been deployed to the Azure candidate or
 production web service. A reversible ignored pre-edit copy is retained beside
 the source. No tests were run.
+
+## Azure fast-model candidate (2026-10-19 19:18 UTC)
+
+The existing owner-authorized `Qwen3-8B-Q4_K_M.gguf` benchmark artifact was
+staged on Azure at `/srv/elia_ai/data/.elia-fast-model` with SHA-256
+`d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785`.
+A separate `elia-local-fast-model.service` now serves it only on
+`127.0.0.1:19998`, with the same two-thread, batch 512/128, one-slot,
+reasoning-off settings and an 8 GiB memory ceiling. The existing Qwen3-30B
+service remains on `127.0.0.1:19997` as the quality path; the web service was
+not changed. Both model services and the web service are active, and Azure
+reported about 20 GiB available after the fast model loaded (fast service
+current memory about 2.15 GiB at inspection).
+
+The candidate's owner-only model profile now contains `local` for the 30B path
+and `local-fast` for the 8B path. The profile file remains mode 0600 and uses
+the existing protected local credential environment variable; no credential
+value was copied into source or documentation. This creates an explicit
+speed/quality choice but does not yet claim a latency or answer-quality win;
+that requires a matched comparison. Lightsail production, DNS, and public
+Azure ingress remain unchanged.
