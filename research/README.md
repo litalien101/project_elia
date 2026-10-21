@@ -32,6 +32,7 @@ No document may turn a planned target into an observed result by implication.
 ## Index
 
 - [Research Proposal](Research_Proposal.md)
+- [Related Work](Related_Work.md) — preliminary comparison; novelty remains unestablished.
 - [Experimental Design](Experimental_Design.md)
 - [Hypotheses](Hypotheses/README.md)
 - [Experiments](Experiments/README.md)
