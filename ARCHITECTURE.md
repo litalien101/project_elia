@@ -146,6 +146,26 @@ languages, backup model, and reference glyph are not yet specified. Record
 measurements before committing to an embedded model or speech stack.
 
 
+## Conversational cognition (first slice)
+
+The authenticated chat enters CognitiveLoop.process_conversation; the web
+handler is an interface to this core cycle. Each turn uses one structured model generation for perception, appraisal, reflection, and reply instead of two serial model calls. The generation receives the current session affect and produces tentative user-state inference, an appraisal, a reflective choice, and the reply in that order. The application requires exact latest-turn evidence before applying appraisal changes, then updates the short-lived affect state deterministically. The current affect informs the reply; the validated new state informs subsequent turns. The bounded appraisal remains tied to progress toward the user's stated goal, novelty, unresolved questions, and credible risk. Casual greetings should receive a natural answer grounded in affect without a reflexive no-feelings disclaimer; direct questions about subjective experience still receive a clear account of the functional boundary.
+
+AffectState.v1 contains valence, arousal, curiosity, concern, and confidence in
+ELIA's current interpretation. Per-turn changes are bounded and decay toward a
+neutral baseline with a 15-minute half-life. State is held only in the
+authenticated web process's in-memory session, is not copied into long-term
+memory, and is reset when the conversation is cleared. Conversation history
+remains in browser memory. A service restart clears affect state.
+
+CognitiveCycle.v1 returns the reply with a concise reflection summary and
+current affect values; it does not expose private chain-of-thought. The model
+receives only bounded chat history and current affect context. No memory store,
+other application, tool, or external action is connected. The chat is text-only:
+user emotion estimates can be wrong, and ELIA receives no facial, vocal, or
+physiological signals. Functional affect does not establish human-like
+subjective experience.
+
 ## Supervised model workbench (implemented first slice)
 
 The optional `elia work` CLI stores bounded requests and proposals in a separate owner-only database under private ELIA data. The owner confirms each external model send. One configured model drafts a structured plan; another reviews it. Responses are validated and stored. Owner approval records a decision only; no file, shell, or external-action executor is connected. Model output is not promoted into memory or training data. Profiles use OpenAI-compatible HTTPS endpoints and environment variable names for credentials. They are not paired with the VS Code Instance Manager; that integration needs a separately reviewed authorization and transport design.

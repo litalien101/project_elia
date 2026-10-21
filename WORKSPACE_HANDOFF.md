@@ -1364,3 +1364,224 @@ also returned the expected token without a bearer header. Lightsail received the
 same source and remains a reversible rollback path. The dated pre-chatbox
 backup is `WORKSPACE_HANDOFF.md.pre-chatbox-20261019`; deployed source backups
 are named `*.pre-20261019-chatbox`.
+
+
+## C3Cloud Agent adapter source slice (2026-10-19)
+
+The Lightsail source now includes an authenticated OpenAI-compatible adapter
+for C3Cloud Agent: `web_service.py` exposes `/v1/models` and
+`/v1/chat/completions`; `elia/c3cloud_agent.py` bounds requests and validates
+returned tool names/arguments; `elia/cognitive_loop.py` includes tool choices
+inside ELIA's affect/reflection cycle. `docs/C3CLOUD_AGENT_ADAPTER.md` records
+setup and data boundaries.
+
+The adapter only proposes C3Cloud workspace tools. File access, edits, and
+terminal commands remain in the VS Code extension, with its open-workspace
+scope, change previews, and approval prompts. The owner approved sending
+selected conversation, relevant memory, and requested workspace context to the
+Azure ELIA model. At this source-only checkpoint Azure had not yet been changed. The later
+owner-authorized deployment and endpoint verification are recorded in the
+following section. No tests, model calls, service restarts, or deployment
+actions were run for that source-only checkpoint.
+
+At that checkpoint, the next action was owner review and a deployment decision;
+the candidate endpoint was later enabled after explicit authorization. C3Cloud
+Agent mode is required because this adapter does not stream.
+
+
+## C3Cloud Agent adapter on Azure candidate (verified 2026-10-19 23:47 UTC)
+
+The authenticated OpenAI-compatible Agent adapter is deployed at the public
+Azure candidate `https://elia.c3cloud.org/v1`. Azure `elia-web.service` was
+restarted and is active; loopback `/health` returns `status=ok`. Authenticated
+`GET /v1/models` returns `elia-agent`; unauthenticated model discovery and chat
+completion return 401 locally, and public unauthenticated model discovery also
+returns 401. Source/runtime SHA-256 values match for `web_service.py`
+(`b0270eecacec41f525d2c13d41406c2760ffd4889c605e37b3dc08617b68179f`),
+`elia/cognitive_loop.py`
+(`d1d2ba03950440b84ec26df5f2d9d03caef45ae13426d05184cd79ed68e55ae3`), and
+`elia/c3cloud_agent.py`
+(`a81420aed19808ae9fcb5016e0832780081168aee90766cab866b2668c74b829`).
+
+A synthetic ordinary chat returned HTTP 200 in 31.61 seconds. The first
+synthetic tool proposal returned 503. Review found that a valid `use_tools`
+reflection could omit prose `reply` but the core validator required one. The
+validator now accepts a bounded non-empty tool call list without `reply` while
+the adapter still validates supplied tool names and argument schemas. A repeat
+synthetic probe returned HTTP 200 with `probe_read_only` in 44.34 seconds. No
+workspace content was sent, and the proposed function was not executed. These
+checks do not establish full C3Cloud extension round-trip or general accuracy;
+latency remains high. Use Agent mode because streaming is unsupported.
+
+Backups: Azure `web_service.py.pre-c3cloud-agent-20261019`,
+`elia/cognitive_loop.py.pre-c3cloud-agent-20261019`, and
+`elia/cognitive_loop.py.pre-agent-tool-only-20261019`; Lightsail source backup
+`elia/cognitive_loop.py.pre-agent-tool-only-20261019`. The candidate only was
+restarted; Lightsail service remains untouched as rollback. No test suite or
+build was run. Task: `elia-c3cloud-agent-adapter-20261020`.
+
+## Agent malformed JSON recovery (verified 2026-10-20 01:54 UTC)
+
+The owner reported C3Code Agent error category `model_response_invalid_json`.
+The prior code re-raised malformed structured JSON whenever workspace tools
+were available, so the previous one-pass answer fallback covered Chat mode only.
+
+The source now permits one answer-only recovery generation for an Agent turn
+when the integrated response is syntactically invalid JSON. The fallback prompt
+contains no workspace tool catalog and ELIA fixes the recovered choice to
+`answer`, so recovery cannot produce a workspace tool call. Valid but unusable
+reflection or tool decisions remain fail-closed. A malformed fallback remains a
+safe categorized error.
+
+Azure runtime `elia/cognitive_loop.py` matches Lightsail source SHA-256
+`5cd59c05e7b67715b67fd0496f7f980942d38cb219934674a80083b7324efdf1`. The prior
+Azure file is retained at
+`/srv/elia_ai/app/elia/cognitive_loop.py.pre-agent-invalid-json-fallback-20261020`
+with mode 640 and SHA-256
+`d1d2ba03950440b84ec26df5f2d9d03caef45ae13426d05184cd79ed68e55ae3`. Azure
+`elia-web.service` is active; loopback and public health return `ok`. No tests
+or authenticated chat requests were run. The owner should retry in Agent mode
+to confirm end-to-end recovery.
+
+
+## Native 32K context on the active Azure model (verified 2026-10-20 02:09 UTC)
+
+The active `local` profile maps to the Azure Qwen3-30B-A3B-Q2_K model. The
+Azure-only `/etc/systemd/system/elia-local-model.service` now sets
+`--ctx-size 32768`, up from 2048, while retaining one parallel slot, Flash
+Attention auto mode, and the existing request prompt cache. The unit was backed
+up at `/etc/systemd/system/elia-local-model.service.pre-32768-context-20261020`
+with original SHA-256
+`5f0dfe253fde1e014b1b2c2151cfd0506f8bcd9a499485f0c6b8f10fa51ca2c1`; the
+updated unit SHA-256 is
+`76bdfc0ec24501b62f77284f37bc3d8fbb08daad18210e6ab514bcfea212708e`. Only
+`elia-local-model.service` was restarted. It is active, loopback `/health`
+returned HTTP 200, and `/props` reports `n_ctx=32768`. Its observed memory
+peak after restart was about 13.1 GB under the 28 GiB service limit.
+
+The Azure 8B and 14B model services remain at 2048 tokens. The Lightsail
+source unit `deploy/elia-local-model.service` remains at 2048 because its
+`MemoryHigh=14G` and `MemoryMax=15G` are sized for a separate, smaller host.
+C3Code retains its 24-message history; the backend still uses
+`cache_prompt=True` and buffers completions (`stream=False`). No tests or
+authenticated chat were run, so real-task quality and latency at 32K remain
+unmeasured. Longer prompts can take longer to prefill. Next: owner should try a
+difficult task and report observed context utility and response time.
+
+## Azure Agent timeout health follow-up (verified 2026-10-20 07:00 UTC)
+
+After the synthetic C3Code Agent-shaped request returned HTTP 503 with the
+safe `model_service_timeout` category, strict-pinned SSH access to the Azure
+candidate was restored and the live services were checked. `elia-web` and
+`elia-local-model` are active. Loopback health endpoints for the web service,
+30B model, 8B fallback, and 14B fallback all returned `status: ok`. The active
+30B unit remains the owner-approved 32,768-token, two-thread,
+512/128-batch configuration with a 180-second model-server timeout. The web
+adapter keeps its 90-second upstream request timeout and `cache_prompt=true`.
+
+Timing-only inspection found no model prompt/evaluation counters in the model
+journal or its restricted log for the failed request; the web journal records
+only the 503 access line. No source, model, service configuration, private
+prompt, conversation, credential, or workspace content was changed or read.
+The prior cold synthetic prefill measurement (about 85 seconds for 2,174
+30B tokens on the two-vCPU/one-core Azure host) remains the supported
+explanation for the full Agent timeout. No further source-side optimization is
+justified by this run while preserving the complete 24-message history and
+32K context. The next end-to-end check is an owner retry in the current C3Code
+window, preferably as a same-session Agent turn where the model prefix cache
+can be reused.
+
+## Owner-style Agent retry (verified 2026-10-20 07:13 UTC)
+
+At the owner's request, a bounded synthetic retry used the deployed
+OpenAI-compatible Agent endpoint with 24 total messages and all 12 current
+C3Code workspace-tool schemas. The final synthetic user turn requested the
+exact answer `READY` and did not require a workspace action. Azure returned
+HTTP 200 in 28.735 seconds; the answer was exactly `READY`, with no tool calls.
+
+This confirms the full Agent path is operational and preserves the complete
+history and tool contract, but its cold/full-turn latency remains above the
+eight-second target. The retry used only synthetic messages and did not read or
+send private conversation, workspace content, credentials, or memory. No
+source, model, service configuration, or runtime setting changed. A same
+session repeat may be faster when the model prefix cache is reusable; the
+current result does not justify switching the default 30B quality path without
+a measured quality comparison.
+
+## Agent tier routing probe (verified 2026-10-20 07:26 UTC)
+
+The same synthetic Agent-shaped payload was sent to the Azure model tiers. It
+contained 24 messages and all 12 current C3Code workspace-tool schemas; the
+serialized request was 2,259 tokens. The 8B `local-fast` service rejected it
+immediately because its configured context is 2,048 tokens. The 30B result for
+the full payload was the earlier HTTP 200 `READY` response in 28.735 seconds.
+
+For a compact comparison, the 8B service received the same 24 synthetic
+messages with the workspace-tool schemas removed. It returned HTTP 200 with
+the exact `READY` answer in 24.761 seconds cold and 0.362 seconds on a repeat
+with prompt caching. This makes the 8B tier suitable for compact or repeated
+turns, while the full tool-enabled Agent contract remains on the 30B tier.
+No production routing, source, model, or service configuration changed. The
+probe used synthetic data only and did not inspect or send private content.
+
+## Owner-style 8B speed test (verified 2026-10-20 07:36 UTC)
+
+The existing 8B `local-fast` route was measured through the authenticated
+Azure C3Code Agent endpoint with the current 12-tool schema attached. Synthetic
+quick requests returned HTTP 200 with no tool calls: a fixed greeting took
+0.013 seconds, a short factual question took 3.541 seconds, a short arithmetic
+question took 2.844 seconds, and a repeated factual question took 3.492
+seconds. The quick route selected the 8B model for the factual and arithmetic
+requests; the greeting was handled by the fixed reply path.
+
+These are short synthetic turn measurements, not full Agent workspace latency.
+They show that 8B is suitable for concise quick replies on the current route.
+No private conversation, workspace content, credentials, source, model, or
+service configuration was changed.
+
+## C3Code Chat/Agent model-tier routing (2026-10-20)
+
+The owner requested C3Code Chat to use the existing `local-fast` Qwen3-8B
+profile and tool-enabled Agent mode to use the `local` Qwen3-30B profile. The
+Lightsail source now applies that split based on the presence of workspace-tool
+schemas. Tool-bearing Agent requests bypass the short-answer path, so every
+model-backed Agent round stays on 30B. Chat preserves system/developer
+instructions and the newest messages within a 6,000-character budget; older
+context may be omitted, and an oversized required prompt fails explicitly
+rather than falling back to 30B.
+
+The change is source-only. The active ELIA service was not restarted, no Azure
+candidate files were changed, and no live routing result has been verified.
+The public `/health` endpoint returned `status: ok`, which does not establish
+that the new route is deployed. The existing remote worktree had unrelated
+uncommitted changes; they were preserved. Exact pre-edit backups were created
+for `web_service.py`, `elia/c3cloud_agent.py`, this handoff, and
+`docs/C3CLOUD_AGENT_ADAPTER.md`. No tests were run, per the project
+contributor instructions.
+
+Next: the owner must authorize any Azure candidate/live deployment and an
+authenticated synthetic Chat/Agent check before this routing can be called live.
+
+## ELIA access-route verification (2026-10-20)
+
+The companion workspace reached this Lightsail source host using strict,
+pinned SSH host-key checking. `elia-web.service` was active and its loopback
+`/health` endpoint returned `status: ok`; no service restart was performed.
+
+The public `elia.c3cloud.org` endpoint is Cloudflare-proxied, so its successful
+HTTPS health response does not verify an origin VM deployment route. The
+historical Azure candidate `4.227.179.93` (`mike`) rejected strict SSH from
+both the companion workspace and this Lightsail host because its current
+ED25519 host key is not pinned in either machine's current or historical
+`known_hosts`. The Azure portal in the companion browser requires interactive
+sign-in. No Azure credentials were supplied or used.
+
+Before deployment to Azure, the owner must compare the candidate's current
+host-key fingerprint against an authenticated Azure console or other
+independently trusted source and provision the matching SSH private key
+through an approved local secret-safe route. Then persist a host-specific pin
+in a dedicated known-hosts file and use `BatchMode=yes` with
+`StrictHostKeyChecking=yes`. Do not trust `ssh-keyscan` output by itself,
+disable host-key checking, or deploy through Cloudflare-resolved addresses.
+Until that preflight succeeds, the Chat/Agent routing change remains
+source-only and Azure must not be changed.

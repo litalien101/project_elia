@@ -197,6 +197,21 @@ disabled. Do not download weights into this Git repository.
 - **Next gate:** connect an owner-authorized gateway endpoint through a reviewed credential path, evaluate synthetic planning/review tasks, and require human review before any separately scoped executor exists.
 
 
+## 3b. Conversational cognition (first slice implemented)
+
+- **Implemented:** authenticated chat enters the core CognitiveLoop for one structured model
+  generation covering perception, evidence-checked affect appraisal, reflection,
+  and reply. This replaces two serial model calls while keeping deterministic
+  quote validation and session-state updates. Affect is short-lived, session-only, bounded per turn,
+  decays toward baseline, and resets when chat is cleared.
+- **Boundary:** this is text-based functional affect. It does not establish
+  subjective experience, perceive nonverbal signals, read private memory, or
+  take actions. User-emotion interpretation remains tentative.
+- **Next gate:** owner-directed synthetic and conversational review should
+  measure unsupported emotion inferences, evidence grounding, state
+  consistency, useful clarifying questions, and added latency before adding
+  perception channels or persistent goals.
+
 ## 2a. CPU-first hybrid reasoning (initial local substrate implemented)
 
 - **Implemented:** offline `elia think` routing across exact math, explicit

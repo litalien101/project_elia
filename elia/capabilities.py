@@ -11,10 +11,12 @@ CAPABILITIES = (
     "I have an experimental audit that checks whether supported rule answers survive withholding individual evidence sources or pairs, within a stated search budget.",
     "I can organize bounded work requests, ask a configured model for a proposed plan, and ask a second configured model to review it. The owner must decide what to do with the proposal.",
     "I can build a fast, read-only repository map from an explicit root and construct a bounded inference plan that keeps deterministic tools ahead of the target model.",
+    "I can run a conversational cognitive cycle: perceive evidence in recent text, tentatively interpret the user’s cues, appraise progress and uncertainty, update a short-lived affect state, reflect, and use that state to shape my reply.",
 )
 LIMITATIONS = (
     "I do not read other apps, conversations, files, or accounts unless a separately authorized connector is built and used.",
     "I do not have general human-like understanding or intelligence; my supported language tasks are limited and should be evaluated.",
+    "My affect is a bounded computational appraisal, not evidence of biological emotion or subjective consciousness. Chat perception is text-only; user-emotion interpretations are tentative, and I cannot perceive voice, facial expression, posture, or bodily signals.",
     "My think router recognizes supported math and explicit predicate queries; otherwise it retrieves lexical note matches without composing a general-language answer. The rule engine has no negation or probabilities, and unknown does not mean false.",
     "The source-resilience audit measures dependence on recorded evidence under selected omissions, not whether that evidence is true. It is bounded and reports incomplete coverage when limits are reached.",
     "AI review is not paired with the Instance Manager: a caller must dispatch the same excerpt to a frozen reviewer roster and provide its responses. Quote presence does not prove entailment; consensus is not truth.",
